@@ -20,8 +20,8 @@
 
 | | |
 | :---: | :---: |
-| <img src="docs/screenshots/home.png" alt="首页" width="100%" /> | <img src="docs/screenshots/home_hero.png" alt="首页全屏海报" width="100%" /> |
-| <img src="docs/screenshots/cinematic.png" alt="画报模式" width="100%" /> | <img src="docs/screenshots/detail.png" alt="详情与选集" width="100%" /> |
+| <img src="docs/screenshots/home.png" alt="画报模式" width="100%" /> | <img src="docs/screenshots/home_hero.png" alt="首页全屏海报" width="100%" /> |
+| <img src="docs/screenshots/cinematic.png" alt="首页" width="100%" /> | <img src="docs/screenshots/detail.png" alt="详情与选集" width="100%" /> |
 
 ## 核心特性
 
