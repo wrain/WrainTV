@@ -1,0 +1,41 @@
+<resources xmlns:xliff="http://schemas.android.com/apk/res-auto">
+
+    <string name="app_name">WrainTV</string>
+
+    <!-- Home -->
+    <string name="home_vod">点播</string>
+    <string name="home_live">直播</string>
+    <string name="home_search">搜索</string>
+    <string name="home_keep">收藏</string>
+    <string name="home_push">连接</string>
+    <string name="home_setting">设置</string>
+    <string name="home_history">最近观看</string>
+    <string name="home_recommend">更新推荐</string>
+
+    <!-- Collect -->
+    <string name="collect_result">“<xliff:g name="name">%s</xliff:g>”的搜索结果</string>
+
+    <string name="dialog_action_site_searchable">设置可搜索站源</string>
+    <string name="dialog_action_site_changeable">设置可换源站源</string>
+    <string name="dialog_action_select_all">全选</string>
+    <string name="dialog_action_clear_all">取消全选</string>
+    <string name="dialog_action_grid">切换为网格</string>
+    <string name="dialog_action_list">切换为列表</string>
+
+    <!-- Continue Watching -->
+    <string name="continue_watching">继续观看</string>
+    <string name="cw_resume">继续观看</string>
+    <string name="cw_min_left">剩余 %1$d 分钟</string>
+    <string name="cw_hours_min_left">剩余 %1$d 小时 %2$d 分钟</string>
+    <string name="cw_percent_watched">已看 %1$d%%</string>
+    <string name="cw_almost_done">即将看完</string>
+
+    <!-- Continue Watching 长按操作框 -->
+    <string name="cw_dialog_subtitle">选择你要对该影片执行的操作</string>
+    <string name="cw_action_go_to_details">查看详情</string>
+    <string name="cw_action_start_from_beginning">从头播放</string>
+    <string name="cw_action_remove">从列表移除</string>
+    <string name="play_manually">手动播放</string>
+    <string name="hero_mark_watched">标记为已看</string>
+
+</resources>

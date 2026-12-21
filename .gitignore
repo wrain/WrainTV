@@ -1,0 +1,34 @@
+# IDE / 构建产物
+.idea/
+.vscode/
+.settings/
+.gradle/
+build/
+.cxx/
+.externalNativeBuild/
+*.jks
+lib-*.aar
+/Release/
+
+# 系统 / 临时
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*.log
+*~
+*.swp
+*.swo
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 说明：本仓库为 WrainTV 二开 UI 的干净快照，仅含 src/stremio 与展示/构建骨架。
+# FongMi/TV 原版代码（src/main、src/leanback、src/mobile、爬虫运行时模块）不在本仓库内。

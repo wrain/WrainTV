@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="nuvio_compose" type="id" />
+    <item name="nuvio_player_ui" type="id" />
+</resources>

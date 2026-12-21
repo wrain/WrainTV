@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与原版壁纸替换后的 Nuvio 主背景色保持一致 (ThemeColors.background = neutral950) -->
+    <color name="nuvio_background">#0D0D0D</color>
+    <!-- 启动页背景与 APP 主背景保持一致（引用 nuvio_background），避免启动后色块断层 -->
+    <color name="splash_background">@color/nuvio_background</color>
+</resources>

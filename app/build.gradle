@@ -1,0 +1,187 @@
+import com.android.build.api.artifact.SingleArtifact
+import com.fongmi.gradle.AbiApkPackaging
+
+plugins {
+    alias libs.plugins.android.application
+    alias libs.plugins.compose.compiler
+}
+
+def localProps = new Properties()
+rootProject.file('local.properties').withInputStream {
+    localProps.load(it)
+}
+
+android {
+    namespace = 'com.fongmi.android.tv'
+
+    compileSdk libs.versions.compileSdk.get().toInteger()
+
+    defaultConfig {
+        applicationId "com.fongmi.android.tv"
+        minSdk libs.versions.minSdk.get().toInteger()
+        targetSdk libs.versions.targetSdk.get().toInteger()
+        versionCode 100
+        versionName "1.0.0"
+        manifestPlaceholders.runtimeCatalog = providers.gradleProperty('tvRuntimeCatalog').getOrElse('https://github.com/FongMi/Release/releases/download/module/catalog.json')
+        buildConfigField "String", "TMDB_API_KEY", "\"${localProps.getProperty('tmdb.api.key', '')}\""
+        buildConfigField "String", "TMDB_API_BASE", "\"${localProps.getProperty('tmdb.api.base', 'https://api.tmdb.org')}\""
+        buildConfigField "String", "TMDB_IMAGE_BASE", "\"${localProps.getProperty('tmdb.image.base', 'https://image.tmdb.org/t/p')}\""
+        buildConfigField "String", "TMDB_IMAGE_PROXY", "\"${localProps.getProperty('tmdb.image.proxy', '')}\""
+        // 预留字段：当前 stremio 首页/详情已改为读用户在设置里配置并存入数据库的源，
+        // 不再使用编译期内置地址；此字段仅保留给本地调试脚本，线上构建保持留空即可。
+        buildConfigField "String", "VOD_CONFIG_URL", "\"${localProps.getProperty('vod.config.url', '')}\""
+        javaCompileOptions {
+            annotationProcessorOptions {
+                arguments = ["room.schemaLocation": "$projectDir/schemas".toString(), "eventBusIndex": "com.fongmi.android.tv.event.EventIndex"]
+            }
+        }
+    }
+
+    flavorDimensions = ["device"]
+
+    productFlavors {
+        leanback {
+            dimension "device"
+        }
+        mobile {
+            dimension "device"
+        }
+        stremio {
+            dimension "device"
+            applicationId "com.wrain.tv"
+        }
+    }
+
+    splits {
+        abi {
+            enable = true
+            reset()
+            include "arm64-v8a", "armeabi-v7a"
+            universalApk = false
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+        viewBinding = true
+        compose = true
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(localProps['storeFile'])
+            keyAlias localProps['keyAlias']
+            keyPassword localProps['storePassword']
+            storePassword localProps['storePassword']
+        }
+    }
+
+    buildTypes {
+        debug {
+            // 联调加速开关：-PdevFast=true（见下方），仅用于开发联调；不带此参数时保持
+            // 完整 R8 + 关 debuggable 的快启动配置，用于发布/启动性能验证。
+            def devFast = providers.gradleProperty('devFast').map { it.toBoolean() }.getOrElse(false)
+            // 联调加速：devFast 完全关闭 R8（D8 直接 dex），打包从 ~8min 降到 ~1min；
+            // 代价是 dex 未压缩、冷启动明显变慢（用户已确认联调可接受）。
+            // 默认仍开启 R8：老盒子(Android 9)上未压缩的 30 个 dex 验证会导致启动 25s+ 甚至 ANR，
+            // 压缩后 dex 从 93MB 降到 14MB，热启动约 1.5s。发布/性能验证务必不带 -PdevFast=true。
+            minifyEnabled = !devFast
+            shrinkResources = !devFast
+            signingConfig = signingConfigs.release
+            // debuggable：devFast 开启以便调试；默认关闭让 Android 9 安装即 dexopt、冷启动约 5s。
+            debuggable = devFast
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            signingConfig = signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    configurations.configureEach {
+        exclude group: 'stax', module: 'stax-api'
+        exclude group: 'xpp3', module: 'xpp3'
+        exclude group: 'com.android.support'
+        resolutionStrategy {
+            force libs.okhttp
+        }
+    }
+
+    lint {
+        disable 'UnsafeOptInUsageError'
+        disable 'ExpiredTargetSdkVersion'
+    }
+
+    compileOptions {
+        coreLibraryDesugaringEnabled = true
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+AbiApkPackaging.configure(project, SingleArtifact.APK.INSTANCE)
+
+dependencies {
+    implementation fileTree(dir: "libs", include: ["*.aar"])
+    implementation project(':catvod')
+    implementation libs.appcompat
+    implementation libs.lifecycle.service
+    implementation libs.media
+    implementation libs.palette
+    implementation libs.recyclerview
+    implementation libs.room.runtime
+    implementation libs.splashscreen
+    implementation libs.swiperefreshlayout
+    implementation libs.viewpager2
+    implementation libs.android.gif.drawable
+    implementation libs.bundles.glide
+    implementation libs.bundles.jupnp
+    implementation libs.customactivityoncrash
+    implementation libs.eventbus
+    implementation libs.flexbox
+    implementation libs.rtmp.client
+    implementation libs.lottie
+    implementation libs.material
+    implementation libs.materialdesigncolors
+    implementation libs.nanohttpd
+    implementation libs.newpipeextractor
+    implementation libs.permissionx
+    implementation libs.simple.xml
+    implementation libs.textdrawable
+    leanbackImplementation libs.leanback
+    leanbackImplementation libs.androidautosize
+    stremioImplementation libs.leanback
+    stremioImplementation libs.androidautosize
+    mobileImplementation libs.biometric
+    mobileImplementation libs.zxing.android.embedded
+
+    // Stremio flavor - Compose TV UI
+    stremioImplementation platform(libs.compose.bom)
+    stremioImplementation libs.compose.ui
+    stremioImplementation libs.compose.ui.tooling
+    stremioImplementation libs.compose.foundation
+    stremioImplementation libs.compose.material3
+    stremioImplementation libs.compose.material.icons.extended
+    stremioImplementation libs.activity.compose
+    stremioImplementation libs.lifecycle.viewmodel.compose
+    stremioImplementation libs.lifecycle.runtime.compose
+    stremioImplementation libs.tv.material
+    stremioImplementation libs.tv.foundation
+    stremioImplementation libs.coil.compose
+    // Nuvio visual components use coil3 (coexists with coil2: different package/coordinates)
+    stremioImplementation "io.coil-kt.coil3:coil-compose:3.3.0"
+    stremioImplementation "io.coil-kt.coil3:coil-network-okhttp:3.3.0"
+    stremioImplementation "io.coil-kt.coil3:coil-gif:3.3.0"
+    stremioImplementation "androidx.metrics:metrics-performance:1.0.0-beta01"
+    stremioImplementation libs.gson
+    stremioImplementation libs.okhttp
+
+    annotationProcessor libs.room.compiler
+    annotationProcessor libs.eventbus.annotation.processor
+    annotationProcessor libs.glide.compiler
+    coreLibraryDesugaring libs.desugar
+}
+
+if (file('test.gradle').isFile()) apply from: 'test.gradle'
