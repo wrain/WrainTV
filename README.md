@@ -14,7 +14,6 @@
 
 - 上游项目：[FongMi/TV](https://github.com/FongMi/TV)
 - 界面设计参考：[NuvioTV](https://github.com/NuvioMedia/NuvioTV)
-- 应用包名：`com.wrain.tv` · 当前版本：1.0.0
 
 ## 界面预览
 
