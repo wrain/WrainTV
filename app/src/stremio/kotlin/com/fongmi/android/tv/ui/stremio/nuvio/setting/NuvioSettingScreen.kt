@@ -68,13 +68,14 @@ data class NuvioSettingValues(
     val doh: String = "",
     val incognito: Boolean = false,
     val autoCheckUpdate: Boolean = true,
-    val cache: String = ""
+    val cache: String = "",
+    val liveLogoSummary: String = ""
 )
 
 enum class NuvioSettingAction {
     VOD, VOD_HOME, VOD_HISTORY,
     LIVE, LIVE_HOME, LIVE_HISTORY,
-    WALL, WALL_DEFAULT, WALL_REFRESH, TMDB, APPEARANCE,
+    WALL, WALL_DEFAULT, WALL_REFRESH, TMDB, APPEARANCE, LIVE_LOGO,
     PLAYER, DANMAKU, MODULE, INCOGNITO, DOH, AUTO_CHECK_UPDATE,
     BACKUP, RESTORE, CACHE, MENU_ORDER, ABOUT
 }
@@ -170,6 +171,11 @@ private fun NuvioSettingContent(
                 second = { modifier -> SettingRow(modifier = modifier, label = "TMDB 设置", arrow = true) { onAction(NuvioSettingAction.TMDB) } }
             )
             SettingRow(label = "菜单排序", arrow = true) { onAction(NuvioSettingAction.MENU_ORDER) }
+            SettingRow(
+                label = "直播台标设置",
+                value = values.liveLogoSummary,
+                arrow = true
+            ) { onAction(NuvioSettingAction.LIVE_LOGO) }
             SettingSwitchRow(
                 label = "自动检查更新",
                 checked = values.autoCheckUpdate

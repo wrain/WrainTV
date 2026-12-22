@@ -105,7 +105,7 @@ fun VodCatalogScreen(
     loading: Boolean,
     error: String?,
     cinematicEnabled: Boolean = true,
-    cinematicIdleSeconds: Int = 60,
+    cinematicIdleSeconds: Int = 20,
     cinematicSlideSeconds: Int = 10,
     resumed: Boolean = true,
     onLoadCategory: suspend (String, Int, Map<String, String>) -> CategoryPage,
@@ -249,8 +249,11 @@ private fun VodCatalogContent(
         scope.launch {
             repeat(3) { withFrameNanos { } }
             val target = selectedCategory?.id?.let { categoryFocusRequesters[it] }
-            if (target != null) runCatching { target.requestFocus() }
-            else runCatching { firstCardFocus.requestFocus() }
+            when {
+                target != null -> runCatching { target.requestFocus() }
+                items.isNotEmpty() -> runCatching { firstCardFocus.requestFocus() }
+                else -> runCatching { contentFocusRequester.requestFocus() }
+            }
         }
     }
 
@@ -276,6 +279,15 @@ private fun VodCatalogContent(
         else runCatching { contentFocusRequester.requestFocus() }
     }
 
+    // 分类与内容都加载不出来时，页面没有任何可聚焦控件；给内容区挂焦点锚点，
+    // 保证左键双击能触发 expandSidebarOnLeftEdge、返回键也有明确的作用区域。
+    LaunchedEffect(categories.isEmpty(), items.isEmpty(), loading, listLoading) {
+        if (categories.isEmpty() && items.isEmpty() && !loading && !listLoading) {
+            repeat(2) { withFrameNanos { } }
+            runCatching { contentFocusRequester.requestFocus() }
+        }
+    }
+
     // 返回键优先级：筛选菜单展开时先收起菜单并把焦点还给对应下拉，而不是直接退出页面。
     BackHandler(enabled = expandedKey != null) {
         val key = expandedKey
@@ -286,6 +298,11 @@ private fun VodCatalogContent(
         if (sidebarExpanded) {
             sidebarExpanded = false
             focusSelectedCategory()
+            return@BackHandler
+        }
+        // 分类和内容都加载不出来时，返回键与首页一致用于呼出侧栏菜单，避免按键无响应
+        if (categories.isEmpty() && items.isEmpty()) {
+            sidebarExpanded = true
             return@BackHandler
         }
         // 返回键按焦点所在区域分层回退：
@@ -398,6 +415,8 @@ private fun VodCatalogContent(
                 .fillMaxSize()
                 .padding(start = contentInset)
                 .graphicsLayer { alpha = contentFade }
+                .focusRequester(contentFocusRequester)
+                .focusable()
                 .expandSidebarOnLeftEdge(
                     enabled = !sidebarExpanded && !cinematicActive,
                     focusManager = focusManager,

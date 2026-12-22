@@ -44,7 +44,9 @@ internal data class HeroMetaFields(
     val languageText: String?,
     val secondaryHighlightText: String?,
     val mdbListRatings: MDBListRatings?,
-    val isSeries: Boolean
+    val isSeries: Boolean,
+    /** 订阅源备注（如「更新至第24集」），统一放在标签行最后。 */
+    val remarkText: String? = null
 )
 
 @Composable
@@ -139,6 +141,16 @@ internal fun HeroMetaRow(
                 order = mdbListRatingOrder
             )
         }
+        fields.remarkText?.trim()?.takeIf { it.isNotBlank() }?.let { value -> add {
+            NuvioFastText(
+                text = value,
+                style = textStyle,
+                color = tertiaryColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+        } }
     }
 
     if (segments.isNotEmpty()) {

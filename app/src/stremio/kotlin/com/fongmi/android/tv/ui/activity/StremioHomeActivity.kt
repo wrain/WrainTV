@@ -236,7 +236,7 @@ class StremioHomeActivity : FragmentActivity() {
                     }
                 },
                 onVod = { NuvioVodActivity.start(this@StremioHomeActivity) },
-                onLive = { LiveActivity.start(this@StremioHomeActivity) },
+                onLive = { NuvioLiveActivity.start(this@StremioHomeActivity) },
                 onSearch = { NuvioSearchActivity.start(this@StremioHomeActivity) },
                 onKeep = { NuvioKeepActivity.start(this@StremioHomeActivity) },
                 onHistory = { NuvioHistoryActivity.start(this@StremioHomeActivity) },

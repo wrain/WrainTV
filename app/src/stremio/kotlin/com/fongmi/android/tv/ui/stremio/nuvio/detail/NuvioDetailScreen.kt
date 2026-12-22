@@ -474,7 +474,8 @@ private fun DetailMetaRow(data: NuvioDetailData) {
         languageText = null,
         secondaryHighlightText = null,
         mdbListRatings = null,
-        isSeries = data.isSeriesLike
+        isSeries = data.isSeriesLike,
+        remarkText = data.remarkText.takeIf { it.isNotBlank() }
     )
     HeroMetaRow(
         fields = fields,

@@ -111,7 +111,7 @@ fun StremioHomeScreen(
     // 升级弹窗显示期间暂停画报闲置计时（与站源弹窗一致），关闭后恢复。
     updateDialogOpen: Boolean = false,
     cinematicEnabled: Boolean = true,
-    cinematicIdleSeconds: Int = 60,
+    cinematicIdleSeconds: Int = 20,
     cinematicSlideSeconds: Int = 10,
     onEnrich: suspend (UnifiedMedia) -> UnifiedMedia,
     onEnrichState: (UnifiedMedia) -> MediaEnrichState,
@@ -173,7 +173,7 @@ private fun HomeContent(
     // 升级弹窗显示期间暂停画报闲置计时（与站源弹窗一致），关闭后恢复。
     updateDialogOpen: Boolean = false,
     cinematicEnabled: Boolean = true,
-    cinematicIdleSeconds: Int = 60,
+    cinematicIdleSeconds: Int = 20,
     cinematicSlideSeconds: Int = 10,
     onEnrich: suspend (UnifiedMedia) -> UnifiedMedia,
     onEnrichState: (UnifiedMedia) -> MediaEnrichState,

@@ -66,6 +66,10 @@ import com.fongmi.android.tv.ui.stremio.nuvio.theme.ThemeColors
 data class SubSettingItem(
     val key: String,
     val label: String,
+    // 非空时在标题下方显示一行次要说明（如维护动作的后果提示）
+    val description: String? = null,
+    // 非空时在该行上方显示不可聚焦的分组标题（用于台标设置等多分组页面）
+    val sectionHeader: String? = null,
     val value: String? = null,
     val switch: Boolean? = null,
     val visible: Boolean = true,
@@ -91,7 +95,9 @@ fun NuvioSettingSubScreen(
     onItemClick: (String) -> Unit,
     onNavigate: (String) -> Unit,
     onBack: () -> Unit,
-    onThemeSelected: ((AppTheme) -> Unit)? = null
+    onThemeSelected: ((AppTheme) -> Unit)? = null,
+    // 页面上有弹窗时置 false，让返回键一次性交给弹窗处理，避免主窗口先消费导致要按两次
+    backEnabled: Boolean = true
 ) {
     NuvioTheme() {
         val focusManager = LocalFocusManager.current
@@ -101,7 +107,7 @@ fun NuvioSettingSubScreen(
         val contentInset = NuvioTheme.components.sidebar.legacyCollapsedWidth
         val contentFocus = remember { FocusRequester() }
 
-        BackHandler {
+        BackHandler(enabled = backEnabled) {
             // 深层设置页返回一律退出到首页；侧栏收起走右键/左缘手势。
             onBack()
         }
@@ -113,7 +119,8 @@ fun NuvioSettingSubScreen(
                 .onPreviewKeyEvent { event ->
                     // 二级设置页返回一次即回上一级：根级抢先消费 BACK，避免第一次返回
                     // 只被焦点项用来「松开按下/选中态」（按 OK 后残留）。
-                    if (event.key == Key.Back) {
+                    // 弹窗打开时不消费，交给弹窗自己一次关闭。
+                    if (event.key == Key.Back && backEnabled) {
                         if (event.type == KeyEventType.KeyDown) onBack()
                         true
                     } else false
@@ -139,6 +146,14 @@ fun NuvioSettingSubScreen(
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
                 items.filter { it.visible }.forEachIndexed { index, item ->
+                    if (!item.sectionHeader.isNullOrBlank()) {
+                        Text(
+                            text = item.sectionHeader,
+                            color = NuvioTheme.colors.TextSecondary,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp)
+                        )
+                    }
                     SubSettingRow(
                         item = item,
                         focusRequester = if (index == 0) contentFocus else null,
@@ -204,13 +219,23 @@ private fun SubSettingRow(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = item.label,
-            color = if (focused) androidx.compose.ui.graphics.Color.White else NuvioTheme.colors.TextPrimary,
-            fontSize = 16.sp,
-            maxLines = 1,
-            modifier = Modifier.weight(1f)
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.label,
+                color = if (focused) androidx.compose.ui.graphics.Color.White else NuvioTheme.colors.TextPrimary,
+                fontSize = 16.sp,
+                maxLines = 1
+            )
+            if (!item.description.isNullOrBlank()) {
+                Text(
+                    text = item.description,
+                    color = NuvioTheme.colors.TextSecondary,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+        }
         item.switch?.let { checked ->
             Switch(
                 checked = checked,

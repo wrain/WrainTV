@@ -61,6 +61,12 @@ data class NuvioDetailData(
 
     val area: String get() = detail?.area.orEmpty()
     val year: String get() = detail?.year?.takeIf { it.isNotBlank() } ?: media.year
+
+    /** 订阅源备注（如「更新至第24集」）：优先详情接口，缺失时回退列表条目；与卡片同样剥离评分文本。 */
+    val remarkText: String
+        get() = UnifiedMedia.parseRemarks(
+            detail?.remark?.takeIf { it.isNotBlank() } ?: media.subscriptionRemark
+        ).clean
     val typeName: String get() = detail?.typeName.orEmpty()
 
     /** 所有线路的分集；UI 默认展示第一条线路。 */

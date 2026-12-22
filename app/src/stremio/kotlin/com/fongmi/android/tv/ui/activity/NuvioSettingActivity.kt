@@ -32,6 +32,7 @@ import com.fongmi.android.tv.ui.dialog.RestoreDialog
 import com.fongmi.android.tv.ui.dialog.SiteDialog
 import com.fongmi.android.tv.ui.stremio.UpdatePrefs
 import com.fongmi.android.tv.ui.stremio.nuvio.NuvioNav
+import com.fongmi.android.tv.ui.stremio.nuvio.live.LiveLogoPrefs
 import com.fongmi.android.tv.ui.stremio.nuvio.setting.NuvioSettingAction
 import com.fongmi.android.tv.ui.stremio.nuvio.setting.NuvioSettingScreen
 import com.fongmi.android.tv.ui.stremio.nuvio.setting.NuvioSettingValues
@@ -62,6 +63,7 @@ class NuvioSettingActivity : FragmentActivity(), ConfigListener, SiteListener, L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        LiveLogoPrefs.init(this)
         loadCacheSize()
         setContent {
             val values = remember(refreshTick, cacheSize) { buildValues() }
@@ -92,7 +94,10 @@ class NuvioSettingActivity : FragmentActivity(), ConfigListener, SiteListener, L
             doh = dohName(),
             incognito = Setting.isIncognito(),
             autoCheckUpdate = UpdatePrefs.isAutoCheck(),
-            cache = cacheSize
+            cache = cacheSize,
+            liveLogoSummary = LiveLogoPrefs.current().let { cfg ->
+                if (cfg.enabled) "已开启 · ${cfg.sources.size} 个源" else "已关闭"
+            }
         )
     }
 
@@ -135,6 +140,7 @@ class NuvioSettingActivity : FragmentActivity(), ConfigListener, SiteListener, L
             }
             NuvioSettingAction.TMDB -> NuvioTmdbSettingActivity.start(this)
             NuvioSettingAction.APPEARANCE -> NuvioAppearanceSettingActivity.start(this)
+            NuvioSettingAction.LIVE_LOGO -> NuvioLogoSettingActivity.start(this)
             NuvioSettingAction.PLAYER -> NuvioPlayerSettingActivity.start(this)
             NuvioSettingAction.DANMAKU -> NuvioDanmakuSettingActivity.start(this)
             NuvioSettingAction.MODULE -> NuvioModuleActivity.start(this)
