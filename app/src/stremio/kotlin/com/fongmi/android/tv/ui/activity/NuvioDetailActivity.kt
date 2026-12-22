@@ -175,6 +175,9 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
     private val currentPlayNameFlow = MutableStateFlow<String?>(null)
     /** 当前真正选中的线路名，由 controller 的 renderFlagSelection 回传，驱动线路 Tab 高亮。 */
     private val selectedFlagFlow = MutableStateFlow<String?>(null)
+    /** 本次进入详情页时历史记录中的线路原始值（Flag.flag），用于首帧高亮与历史集跨线路定位。 */
+    private var historyFlagRaw: String? = null
+    private var historyFlagApplied = false
     /** 播放层选集面板的线路预览名：非空时面板展示该线路的集列表，但 controller 不起播、不切换。
      *  切回 null 时面板恢复展示正在播放的线路（selectedFlagFlow）。 */
     private var previewLineName: String? = null
@@ -307,6 +310,12 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         // 历史播放集：episodeUrl 精确高亮，vodRemarks 跨线路 seamless 定位。
         // 「从头播放」入口跳过全部历史定位与进度，从第一集 0 进度开始。
         val history = runCatching { History.find(KeepHelper.historyKey(media)) }.getOrNull()
+        // 历史线路立即灌给 UI：详情接口回来前线路 Tab 不会先闪到第一条，
+        // 随后 renderFlagSelection 会用 controller 真实选中线路校正。
+        history?.vodFlag?.takeIf { it.isNotBlank() }?.let {
+            historyFlagRaw = it
+            selectedFlagFlow.value = stripParentheses(it)
+        }
         if (startFromBeginning) {
             // controller 内部按 historyKey 查库读取 position，必须把库里的进度清零才能从头播。
             // 保留 episodeUrl/vodRemarks：仍定位到上次那一集，只是进度从头（不在本集重新选集）。
@@ -647,18 +656,35 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         }
     }
 
-    /** Compose 点「播放」（Hero 大按钮，无具体集）：交给 controller 选当前集起播。 */
+    /** Compose 点「播放 / 继续播放」（Hero 大按钮）：优先从上次线路对应集起播。 */
     private fun playEpisode(playId: String?) {
         playbackAllowed = true
         updateStatusBar("正在准备播放…")
-        val flag = currentVod?.flags?.firstOrNull { it.isSelected() }
-            ?: currentVod?.flags?.firstOrNull()
+        val flags = currentVod?.flags?.takeIf { it.isNotEmpty() } ?: return
+        // 优先 controller 当前线路（历史恢复后即上次线路），其次历史 vodFlag、UI 高亮线路。
+        val preferred = flags.firstOrNull { it.isSelected() }
+            ?: flags.firstOrNull { it.matchesHistoryFlag(historyFlagRaw) }
+            ?: flags.firstOrNull {
+                stripParentheses(if (it.show.orEmpty().isNotBlank()) it.show else it.flag.orEmpty()) == selectedFlagFlow.value
+            }
+            ?: flags.firstOrNull()
             ?: return
-        val ep = if (playId.isNullOrBlank()) flag.episodes.firstOrNull()
-        else flag.episodes.firstOrNull { it.url == playId || it.name == playId }
-            ?: flag.episodes.firstOrNull()
-            ?: return
-        mVod.selectEpisode(ep)
+        fun findEpisode(flag: Flag): Episode? = if (playId.isNullOrBlank()) flag.episodes.firstOrNull()
+            else flag.episodes.firstOrNull { it.url == playId || it.name == playId }
+        // 首选线路找不到该集时跨线路精确匹配，避免历史线路失效后静默回退到第一条线路第一集。
+        val (targetFlag, targetEp) = findEpisode(preferred)?.let { preferred to it }
+            ?: flags.asSequence().mapNotNull { flag -> findEpisode(flag)?.let { flag to it } }.firstOrNull()
+            ?: run {
+                val fallback = flags.firstOrNull { it.isSelected() } ?: preferred
+                val first = fallback.episodes.firstOrNull() ?: return
+                fallback to first
+            }
+        // controller.selectEpisode 基于 state 当前线路构造请求，跨线路点集需先切线路。
+        if (!targetFlag.isSelected()) {
+            showSwitchLine(targetFlag)
+            mVod.selectFlag(targetFlag)
+        }
+        mVod.selectEpisode(targetEp)
     }
 
     // ---------------- VodPlaybackHost：数据 getter ----------------
@@ -1331,12 +1357,27 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         DecoderMode.FFMPEG -> "软件"
     }
 
-    /** 播放态换源：切下一个可用源，复用原版 controller。 */
+    /** 播放态换源：先试本源下一条线路，本源线路用尽后再切下一个站源，与自动容错顺序一致。 */
     private fun onSwitchSource() {
         if (!playerShown) return
         clearSwitchWatch()
-        if (::mVod.isInitialized) mVod.manualSwitchSource()
-        updateStatusBar("正在换源…")
+        previewLineName = null
+        val flags = dataFlow.value?.flags.orEmpty()
+        val currentIndex = flags.indexOfFirst { it.name == selectedFlagFlow.value }
+            .let { if (it >= 0) it else flags.indexOfFirst { it.source?.isSelected() == true } }
+        val next = if (currentIndex >= 0) flags.getOrNull(currentIndex + 1)?.source else null
+        if (::mVod.isInitialized) {
+            if (next != null) {
+                // 与原版 VodFallbackPolicy.fallbackToNextLine 同构：状态栏 + 看门狗 + seamless 续播全部复用原版链路。
+                showSwitchLine(next)
+                mVod.selectFlag(next)
+            } else {
+                mVod.manualSwitchSource()
+                updateStatusBar("正在换源…")
+            }
+        } else {
+            updateStatusBar("正在换源…")
+        }
         showControls()
     }
 
@@ -1357,10 +1398,17 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         val flagName = previewLineName ?: selectedFlagFlow.value
         val flag = dataFlow.value?.flags?.firstOrNull { it.name == flagName }
         val episode = (flag?.episodes ?: dataFlow.value?.episodes.orEmpty()).firstOrNull { it.name == name }
-        if (episode == null) return
+        val sourceFlag = flag?.source
+        if (episode == null || sourceFlag == null) return
         playbackAllowed = true
         updateStatusBar("正在准备播放…")
         previewLineName = null
+        // controller.selectEpisode 始终基于 state 当前线路构造播放请求；面板预览线路与真实播放线路不同时，
+        // 必须先切 controller 线路再选集，否则 playEpisode 会在当前线路找 playId，找不到就回退到第一集。
+        if (flag.name != selectedFlagFlow.value) {
+            showSwitchLine(sourceFlag)
+            mVod.selectFlag(sourceFlag)
+        }
         episode.source?.let { mVod.selectEpisode(it) } ?: playEpisode(episode.playId)
         showControls()
     }
@@ -1574,6 +1622,15 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         // 只有 flags（线路与集数）每次都用最新 controller 数据刷新。
         if (lockedMeta == null && vod != null) lockedMeta = toSubscription(vod)
         val meta = lockedMeta ?: dataFlow.value?.detail ?: SubscriptionDetail()
+        // 首次拿到线路列表时把 history.vodFlag（原始 Flag.flag）匹配成 UI 线路名，
+        // 避免 show 与 flag 不一致时首帧高亮落错；此后交由 renderFlagSelection 跟随真实播放线路。
+        if (!historyFlagApplied) {
+            historyFlagApplied = true
+            historyFlagRaw?.let { raw ->
+                val matched = items.firstOrNull { it.matchesHistoryFlag(raw) }
+                selectedFlagFlow.value = matched?.toDetailFlag()?.name ?: stripParentheses(raw)
+            }
+        }
         val flags = items.filter { it.episodes.isNotEmpty() }.map { it.toDetailFlag() }
         dataFlow.value = NuvioDetailData(
             media = current,
@@ -1586,6 +1643,15 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
 
     private fun stripParentheses(text: String): String =
         text.replace(Regex("[（(][^）)]*[）)]"), "").trim()
+
+    /** 原版线路是否匹配历史 vodFlag（兼容 show / flag 及括号后缀差异）。 */
+    private fun Flag.matchesHistoryFlag(raw: String?): Boolean {
+        if (raw.isNullOrBlank()) return false
+        val f = flag.orEmpty()
+        val s = show.orEmpty()
+        val target = stripParentheses(raw)
+        return f == raw || s == raw || stripParentheses(f) == target || stripParentheses(s) == target
+    }
 
     private fun Flag.toDetailFlag(): DetailFlag = DetailFlag(
         name = stripParentheses(if (show.isNotBlank()) show else flag),

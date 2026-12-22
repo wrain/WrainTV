@@ -616,7 +616,7 @@ private fun OptionPanel(
 }
 
 /** 选集气泡：线路 Tab + 网格卡片，高亮当前集；焦点锁在选集区内，打开即落在当前集。
- *  线路 Tab 只切视图（onSelectFlag），不起播；点集才起播（onSelect）。 */
+ *  线路 Tab 随焦点切换预览线路（onSelectFlag），只切视图不起播；点集才起播（onSelect）。 */
 @Composable
 private fun EpisodePanel(
     state: NuvioPlayerUiState,
@@ -626,13 +626,16 @@ private fun EpisodePanel(
     onSelectFlag: (String) -> Unit,
     onPanelFocused: (Int) -> Unit,
     onLineFocused: (Int) -> Unit,
-    lineFocusIndex: Int
+    lineFocusIndex: Int,
+    lineFocused: Boolean
 ) {
     // 打开时把焦点送到当前集；找不到当前集时退回第一个。
     val currentIndex = state.episodes.indexOfFirst { it == state.currentEpisode }.let { if (it >= 0) it else 0 }
     // 让当前集落在首屏，否则懒加载的卡片尚未组合、FocusRequester 无法注册。
     val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = currentIndex)
     LaunchedEffect(state.episodes, state.currentEpisode) {
+        // 焦点仍在线路 Tab 时切线路导致集列表更新，不能把焦点抢回集网格。
+        if (lineFocused) return@LaunchedEffect
         delay(80)
         runCatching { focusRequesters.getOrNull(currentIndex)?.requestFocus() }
     }
@@ -961,7 +964,8 @@ private fun NuvioPlayActions(
         }
     }
 
-    // 切线路后焦点落到集网格：优先当前播放集，新线路没有则第一个；行状态回到 EPISODE。
+    // 切线路后同步集网格目标索引：优先当前播放集，新线路没有则第一个。
+    // 焦点仍在线路 Tab 行时保持行状态并留在 Tab 上，按下载才回集网格。
     // 用 remembered 上次线路值区分「面板刚打开」与「真正切线路」，避免打开时重复抢焦点。
     val lastLineForFocus = remember { mutableStateOf<String?>(null) }
     LaunchedEffect(state.currentLine, panel) {
@@ -970,6 +974,7 @@ private fun NuvioPlayActions(
         if (panel != "EPISODE" || prev == null || prev == state.currentLine) return@LaunchedEffect
         val target = state.episodes.indexOfFirst { it == state.currentEpisode }.let { if (it >= 0) it else 0 }
         panelFocusIndex = target
+        if (episodeSubFocus == "LINE") return@LaunchedEffect
         episodeSubFocus = "EPISODE"
         delay(100)
         runCatching { episodeFocus.getOrNull(target)?.requestFocus() }
@@ -1021,17 +1026,22 @@ private fun NuvioPlayActions(
                     val total = state.episodes.size
                     val lineCount = state.lineNames.size
                     if (total == 0 && lineCount == 0) return@onPreviewKeyEvent true
-                    // 焦点在线路 Tab 行：左右循环切线路（只切视图），下键回集网格当前集，上键无效。
+                    // 焦点在线路 Tab 行：左右循环且焦点到哪条线路就切到哪条线路（只切视图与集列表，不起播），
+                    // 下键回集网格当前集，上键无效。
                     if (episodeSubFocus == "LINE") {
                         when (native.keyCode) {
                             AndroidKeyEvent.KEYCODE_DPAD_LEFT -> {
                                 lineFocusIndex = if (lineFocusIndex <= 0) lineCount - 1 else lineFocusIndex - 1
+                                episodeSubFocus = "LINE"
                                 runCatching { lineFocus.getOrNull(lineFocusIndex)?.requestFocus() }
+                                state.lineNames.getOrNull(lineFocusIndex)?.let { onSelectFlag(it) }
                                 true
                             }
                             AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
                                 lineFocusIndex = if (lineFocusIndex >= lineCount - 1) 0 else lineFocusIndex + 1
+                                episodeSubFocus = "LINE"
                                 runCatching { lineFocus.getOrNull(lineFocusIndex)?.requestFocus() }
+                                state.lineNames.getOrNull(lineFocusIndex)?.let { onSelectFlag(it) }
                                 true
                             }
                             AndroidKeyEvent.KEYCODE_DPAD_DOWN -> {
@@ -1137,7 +1147,8 @@ private fun NuvioPlayActions(
                             onSelectFlag = onSelectFlag,
                             onPanelFocused = { panelFocusIndex = it; episodeSubFocus = "EPISODE" },
                             onLineFocused = { lineFocusIndex = it; episodeSubFocus = "LINE" },
-                            lineFocusIndex = lineFocusIndex
+                            lineFocusIndex = lineFocusIndex,
+                            lineFocused = episodeSubFocus == "LINE"
                         )
                         // 三角向上叠 1dp 压在气泡底边上，消除圆角处的可见缝隙。
                         BubbleArrowDown(BubbleBg, Modifier.offset(y = (-1).dp))
