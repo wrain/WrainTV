@@ -20,8 +20,8 @@ android {
         applicationId "com.fongmi.android.tv"
         minSdk libs.versions.minSdk.get().toInteger()
         targetSdk libs.versions.targetSdk.get().toInteger()
-        versionCode 100
-        versionName "1.0.0"
+        versionCode 101
+        versionName "1.0.1"
         manifestPlaceholders.runtimeCatalog = providers.gradleProperty('tvRuntimeCatalog').getOrElse('https://github.com/FongMi/Release/releases/download/module/catalog.json')
         buildConfigField "String", "TMDB_API_KEY", "\"${localProps.getProperty('tmdb.api.key', '')}\""
         buildConfigField "String", "TMDB_API_BASE", "\"${localProps.getProperty('tmdb.api.base', 'https://api.tmdb.org')}\""
@@ -30,6 +30,13 @@ android {
         // 预留字段：当前 stremio 首页/详情已改为读用户在设置里配置并存入数据库的源，
         // 不再使用编译期内置地址；此字段仅保留给本地调试脚本，线上构建保持留空即可。
         buildConfigField "String", "VOD_CONFIG_URL", "\"${localProps.getProperty('vod.config.url', '')}\""
+        // 更新清单：version.json 多候选地址（代理 + CDN + 官方 raw），全部失败时回退 GitHub Releases。
+        def defaultManifest = 'https://gh-proxy.com/https://raw.githubusercontent.com/wrain/WrainTV/main/version.json,https://cdn.jsdelivr.net/gh/wrain/WrainTV@main/version.json,https://raw.githubusercontent.com/wrain/WrainTV/main/version.json'
+        buildConfigField "String", "UPDATE_MANIFEST_URL", "\"${localProps.getProperty('update.manifest.url', defaultManifest)}\""
+        // 只读 PAT：提高 GitHub API 匿名 60 次/小时到 5000 次/小时，仅用于公开仓库检查更新。
+        buildConfigField "String", "GITHUB_TOKEN", "\"${localProps.getProperty('github.token', '')}\""
+        // GitHub 资产加速前缀（完整 URL 拼接形态），顺序尝试，最后保留官方直链兜底。
+        buildConfigField "String", "UPDATE_GH_PROXIES", "\"${localProps.getProperty('update.github.proxies', 'https://gh-proxy.com/,https://ghproxy.net/')}\""
         javaCompileOptions {
             annotationProcessorOptions {
                 arguments = ["room.schemaLocation": "$projectDir/schemas".toString(), "eventBusIndex": "com.fongmi.android.tv.event.EventIndex"]

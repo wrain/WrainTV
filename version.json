@@ -1,0 +1,16 @@
+{
+  "version": "1.0.1",
+  "notes": "• 新增字号与字体设置\n• 新增英文、简体、繁体界面语言\n• TMDB 元数据随界面语言切换\n• 新增直播台标多源加载与缓存\n• 优化逐线路换源与播放提示\n• 优化详情页焦点导航\n• 优化升级检测与国内加速下载",
+  "assets": {
+    "arm64_v8a": {
+      "size": 50313259,
+      "sha256": "533efc10c57f014836fe3bee03d41d1ac4a4311349aa672373d3903b043acf81",
+      "url": "https://github.com/wrain/WrainTV/releases/download/v1.0.1/WrainTV-arm64_v8a.apk"
+    },
+    "armeabi_v7a": {
+      "size": 44619509,
+      "sha256": "0fc50a7b13801a3e1651028834db939e05f6da992b036b7381f48484564471a7",
+      "url": "https://github.com/wrain/WrainTV/releases/download/v1.0.1/WrainTV-armeabi_v7a.apk"
+    }
+  }
+}
