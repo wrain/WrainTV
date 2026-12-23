@@ -1,16 +1,16 @@
 {
-  "version": "1.0.1",
-  "notes": "• 新增字号与字体设置\n• 新增英文、简体、繁体界面语言\n• TMDB 元数据随界面语言切换\n• 新增直播台标多源加载与缓存\n• 优化逐线路换源与播放提示\n• 优化详情页焦点导航\n• 优化升级检测与国内加速下载",
+  "version": "1.0.2",
+  "notes": "• 修复 MPV 内核兼容并锁定 1.2.1\n• 运行时模块改为自托管，避免自动升级\n• 预载时间弹窗改为上下调数值、左右切按钮\n• 侧栏直播直达新版直播页\n• 直播线路显示线路序号\n• 优化升级检测与国内下载加速",
   "assets": {
     "arm64_v8a": {
-      "size": 50313259,
-      "sha256": "533efc10c57f014836fe3bee03d41d1ac4a4311349aa672373d3903b043acf81",
-      "url": "https://github.com/wrain/WrainTV/releases/download/v1.0.1/WrainTV-arm64_v8a.apk"
+      "size": 50330183,
+      "sha256": "d7762414410c9cd7c299982d00bd75ae6f7e62012c5c383f5b0631449ed068fe",
+      "url": "https://github.com/wrain/WrainTV/releases/download/v1.0.2/WrainTV-arm64_v8a.apk"
     },
     "armeabi_v7a": {
-      "size": 44619509,
-      "sha256": "0fc50a7b13801a3e1651028834db939e05f6da992b036b7381f48484564471a7",
-      "url": "https://github.com/wrain/WrainTV/releases/download/v1.0.1/WrainTV-armeabi_v7a.apk"
+      "size": 44636433,
+      "sha256": "43b1fc7345ce267b9de0c624f7f4a1dd70d9b85c35a3c9be205ae14cdb4a7abe",
+      "url": "https://github.com/wrain/WrainTV/releases/download/v1.0.2/WrainTV-armeabi_v7a.apk"
     }
   }
 }
