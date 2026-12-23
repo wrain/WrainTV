@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "modules": [
+    {
+      "id": "python",
+      "packageName": "com.fongmi.runtime.python",
+      "compatibilityId": "catvod-python-plugin-v4",
+      "versionCode": 115,
+      "versionName": "1.1.5",
+      "artifacts": [
+        { "abi": "arm64-v8a", "minSdk": 24, "size": 39135305, "sha256": "93c8a08b9fa60448ecd6460d791521f1c4a950562f1e02a7b6a425fe3281e0f5", "url": "https://github.com/wrain/WrainTV/releases/download/runtime/runtime-python-1.1.5-arm64-v8a.apk" },
+        { "abi": "armeabi-v7a", "minSdk": 24, "size": 32902644, "sha256": "edfbc9a98f82e7377aac99b9f5fa5926f67e86268d875548115790042446cc5f", "url": "https://github.com/wrain/WrainTV/releases/download/runtime/runtime-python-1.1.5-armeabi-v7a.apk" }
+      ]
+    },
+    {
+      "id": "nodejs",
+      "packageName": "com.fongmi.runtime.nodejs",
+      "compatibilityId": "catvod-nodejs-plugin-v3",
+      "versionCode": 109,
+      "versionName": "1.0.9",
+      "artifacts": [
+        { "abi": "arm64-v8a", "minSdk": 24, "size": 49942521, "sha256": "03788e9188a6e264a4e59ade869ac8e6814704f78bd895db0f8c31ce4c989e9a", "url": "https://github.com/wrain/WrainTV/releases/download/runtime/runtime-nodejs-1.0.9-arm64-v8a.apk" },
+        { "abi": "armeabi-v7a", "minSdk": 24, "size": 43387053, "sha256": "fa021b72f56c4925941cc0d0b87985615139273ae8df97c3ef9746e4bb7be635", "url": "https://github.com/wrain/WrainTV/releases/download/runtime/runtime-nodejs-1.0.9-armeabi-v7a.apk" }
+      ]
+    },
+    {
+      "id": "quickjs",
+      "packageName": "com.fongmi.runtime.quickjs",
+      "compatibilityId": "fongmi-quickjs-ng-0.17-v13",
+      "versionCode": 116,
+      "versionName": "1.1.6",
+      "artifacts": [
+        { "abi": "arm64-v8a", "minSdk": 24, "size": 2429061, "sha256": "1e53cf0b48870ff6537b1ab20a3701e7bc3fc8ac50ae5a6f45139f3586050c78", "url": "https://github.com/wrain/WrainTV/releases/download/runtime/runtime-quickjs-1.1.6-arm64-v8a.apk" },
+        { "abi": "armeabi-v7a", "minSdk": 24, "size": 1949413, "sha256": "9cfd0d511b103dee552a10c578e8095c6bc271551abe380287407ee462ae9d9f", "url": "https://github.com/wrain/WrainTV/releases/download/runtime/runtime-quickjs-1.1.6-armeabi-v7a.apk" }
+      ]
+    },
+    {
+      "id": "thunder",
+      "packageName": "com.fongmi.runtime.thunder",
+      "compatibilityId": "catvod-thunder-plugin-v1",
+      "versionCode": 106,
+      "versionName": "1.0.6",
+      "artifacts": [
+        { "abi": "arm64-v8a", "minSdk": 24, "size": 7150550, "sha256": "4f6d37eda80f36c92cae4cfada3cda0bbb5ae716cbed4d3d80b3bead48cab9c4", "url": "https://github.com/wrain/WrainTV/releases/download/runtime/runtime-thunder-1.0.6-arm64-v8a.apk" },
+        { "abi": "armeabi-v7a", "minSdk": 24, "size": 4586231, "sha256": "b292bf700567443e76140d7d546d73b2ada12e0217f2b70893d454254e632373", "url": "https://github.com/wrain/WrainTV/releases/download/runtime/runtime-thunder-1.0.6-armeabi-v7a.apk" }
+      ]
+    },
+    {
+      "id": "bdj",
+      "packageName": "com.fongmi.runtime.bdj",
+      "compatibilityId": "libbluray-1.4.1-openjdk8-zero-v1",
+      "versionCode": 102,
+      "versionName": "1.0.2",
+      "artifacts": [
+        { "abi": "arm64-v8a", "minSdk": 24, "size": 41292917, "sha256": "fca661800b711724c6827748dc6b972f93d609bcd5756a12edae463bc7776e86", "url": "https://github.com/wrain/WrainTV/releases/download/runtime/runtime-bdj-1.0.2-arm64-v8a.apk" },
+        { "abi": "armeabi-v7a", "minSdk": 24, "size": 40855870, "sha256": "e9ee58c1f072c006318fbc12d3278ffcefd2d0a4fda37f164db3d602557eec4d", "url": "https://github.com/wrain/WrainTV/releases/download/runtime/runtime-bdj-1.0.2-armeabi-v7a.apk" }
+      ]
+    },
+    {
+      "id": "mpv",
+      "packageName": "com.fongmi.runtime.mpv",
+      "compatibilityId": "mpv-jni-ffmpeg-shared-v1",
+      "versionCode": 121,
+      "versionName": "1.2.1",
+      "artifacts": [
+        { "abi": "arm64-v8a", "minSdk": 24, "size": 18508154, "sha256": "850f6398e204f11521e6f33ec97abde54499f12d9074e901720edf465b3c68b9", "url": "https://github.com/wrain/WrainTV/releases/download/runtime/runtime-mpv-1.2.1-arm64-v8a.apk" },
+        { "abi": "armeabi-v7a", "minSdk": 24, "size": 15263174, "sha256": "01dc475d25af5a722b684581e6e05017f7b8065ae600da97e0ed5c8904581361", "url": "https://github.com/wrain/WrainTV/releases/download/runtime/runtime-mpv-1.2.1-armeabi-v7a.apk" }
+      ]
+    },
+    {
+      "id": "ocr",
+      "packageName": "com.fongmi.runtime.ocr",
+      "compatibilityId": "subtitle-ocr-mlkit-v1",
+      "versionCode": 102,
+      "versionName": "1.0.2",
+      "artifacts": [
+        { "abi": "arm64-v8a", "minSdk": 24, "size": 14892968, "sha256": "a714dc1827583d94b69d73d02e82808f831c6b04037f7f655bc87518c4ed31e4", "url": "https://github.com/FongMi/Release/releases/download/module/runtime-ocr-1.0.2-arm64-v8a.apk" },
+        { "abi": "armeabi-v7a", "minSdk": 24, "size": 10610357, "sha256": "0c6621928f4fc83bf2d2b431e30ea5795a95c9f565d28659a421188373877283", "url": "https://github.com/FongMi/Release/releases/download/module/runtime-ocr-1.0.2-armeabi-v7a.apk" }
+      ]
+    },
+    {
+      "id": "silero",
+      "packageName": "com.fongmi.runtime.silero",
+      "compatibilityId": "speech-silero-v1",
+      "versionCode": 104,
+      "versionName": "1.0.4",
+      "artifacts": [
+        { "abi": "arm64-v8a", "minSdk": 24, "size": 38561663, "sha256": "cad019722cd99b6661086bd701ebd9495825ca7e9fb6d969fb7155d54ba79e3f", "url": "https://github.com/wrain/WrainTV/releases/download/runtime/runtime-silero-1.0.4-arm64-v8a.apk" },
+        { "abi": "armeabi-v7a", "minSdk": 24, "size": 28010545, "sha256": "8502283709adf74d97a5b8cdbbb8f2d5adfca39fcad183ac44b7ec459f19d6a8", "url": "https://github.com/wrain/WrainTV/releases/download/runtime/runtime-silero-1.0.4-armeabi-v7a.apk" }
+      ]
+    },
+    {
+      "id": "newpipe",
+      "packageName": "com.fongmi.runtime.newpipe",
+      "compatibilityId": "youtube-newpipe-v2",
+      "versionCode": 106,
+      "versionName": "1.0.6",
+      "artifacts": [
+        { "abi": "arm64-v8a", "minSdk": 24, "size": 1032283, "sha256": "45759f190a903f3ad9ff926876a4c724884bf3fb68e41807223707a8cb400f35", "url": "https://github.com/FongMi/Release/releases/download/module/runtime-newpipe-1.0.6-arm64-v8a.apk" },
+        { "abi": "armeabi-v7a", "minSdk": 24, "size": 1032274, "sha256": "556b2eddd8a857452f1be7583b9b83df1fc80b14848810788dfcd0abff3d759d", "url": "https://github.com/FongMi/Release/releases/download/module/runtime-newpipe-1.0.6-armeabi-v7a.apk" }
+      ]
+    }
+  ]
+}
