@@ -145,7 +145,8 @@
     <string name="player_hw">硬解</string>
     <string name="player_sw">軟解</string>
     <string name="live_source">直播源</string>
-    <string name="live_line">線路</string>
+    <string name="live_line">線路 %1$s</string>
+    <string name="live_line_label">線路</string>
     <string name="live_picture">畫面</string>
     <string name="live_flip">反轉</string>
     <string name="live_flip_on">反轉·開</string>
@@ -276,7 +277,7 @@
     <string name="feed_config_load_failed">設定載入失敗</string>
     <string name="vod_category_unavailable">訂閱來源分類暫時不可用，請稍後重試</string>
     <string name="module_check_all">檢查全部模組</string>
-    <string name="preload_left_right">左右鍵調節</string>
+    <string name="preload_key_hint">上下鍵調節，左右鍵切換按鈕</string>
     <string name="tmdb_visual">視覺</string>
     <string name="common_back">返回</string>
     <string name="common_score">分</string>

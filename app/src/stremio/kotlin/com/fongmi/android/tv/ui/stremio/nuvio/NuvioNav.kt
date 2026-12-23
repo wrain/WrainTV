@@ -3,9 +3,10 @@ package com.fongmi.android.tv.ui.stremio.nuvio
 import android.content.Intent
 import androidx.fragment.app.FragmentActivity
 import com.fongmi.android.tv.App
-import com.fongmi.android.tv.ui.activity.LiveActivity
+import com.fongmi.android.tv.api.config.LiveConfig
 import com.fongmi.android.tv.ui.activity.NuvioHistoryActivity
 import com.fongmi.android.tv.ui.activity.NuvioKeepActivity
+import com.fongmi.android.tv.ui.activity.NuvioLiveActivity
 import com.fongmi.android.tv.ui.activity.NuvioSearchActivity
 import com.fongmi.android.tv.ui.activity.NuvioSettingActivity
 import com.fongmi.android.tv.ui.activity.NuvioVodActivity
@@ -30,7 +31,7 @@ object NuvioNav {
             "连接" -> LocalConnectDialog.show(activity, "push")
             "首页" -> switch(activity, StremioHomeActivity::class.java, home = true)
             "点播" -> switch(activity, NuvioVodActivity::class.java)
-            "直播" -> switch(activity, LiveActivity::class.java)
+            "直播" -> switch(activity, NuvioLiveActivity::class.java) { putExtra("empty", LiveConfig.isEmpty()) }
             "搜索" -> switch(activity, NuvioSearchActivity::class.java)
             "收藏" -> switch(activity, NuvioKeepActivity::class.java)
             "历史" -> switch(activity, NuvioHistoryActivity::class.java)
@@ -38,10 +39,15 @@ object NuvioNav {
         }
     }
 
-    private fun switch(activity: FragmentActivity, target: Class<*>, home: Boolean = false) {
+    private fun switch(
+        activity: FragmentActivity,
+        target: Class<*>,
+        home: Boolean = false,
+        extras: (Intent.() -> Unit)? = null
+    ) {
         // 当前已在目标页：不重复启动，也不清栈。
         if (target.isInstance(activity)) return
-        val intent = Intent(activity, target)
+        val intent = Intent(activity, target).apply { extras?.invoke(this) }
         if (home) {
             // 回首页时复用栈底已有实例（CLEAR_TOP 清掉其上残留），避免重复压栈。
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)

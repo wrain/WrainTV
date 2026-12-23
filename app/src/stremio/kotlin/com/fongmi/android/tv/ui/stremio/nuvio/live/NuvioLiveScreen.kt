@@ -133,7 +133,7 @@ enum class LiveControlAction(val label: String) {
     CONFIG(NuvioStrings.get(R.string.live_source)),
     HOME(NuvioStrings.get(R.string.ui_nav_home)),
     PLAY_PAUSE(NuvioStrings.get(R.string.detail_play)),
-    LINE(NuvioStrings.get(R.string.live_line)),
+    LINE(NuvioStrings.get(R.string.live_line_label)),
     PLAYER(NuvioStrings.get(R.string.player_player)),
     DECODER(NuvioStrings.get(R.string.player_decoder)),
     SPEED(NuvioStrings.get(R.string.player_speed)),
@@ -804,7 +804,7 @@ private fun LiveControlBar(
     val firstFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
 
-    val actions = remember(state.playing, state.scaleLabel, state.invert, state.across, state.change, state.playerLabel, state.decoderLabel) {
+    val actions = remember(state.playing, state.scaleLabel, state.invert, state.across, state.change, state.playerLabel, state.decoderLabel, state.channelLine) {
         buildList {
             add(LiveControlAction.PLAY_PAUSE to (if (state.playing) NuvioStrings.get(R.string.common_pause) else NuvioStrings.get(R.string.common_play)))
             add(LiveControlAction.HOME to state.title.ifBlank { NuvioStrings.get(R.string.ui_nav_home) })

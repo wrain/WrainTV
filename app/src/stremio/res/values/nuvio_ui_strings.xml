@@ -145,7 +145,8 @@
     <string name="player_hw">HW</string>
     <string name="player_sw">SW</string>
     <string name="live_source">Live source</string>
-    <string name="live_line">Line</string>
+    <string name="live_line">Line %1$s</string>
+    <string name="live_line_label">Line</string>
     <string name="live_picture">Picture</string>
     <string name="live_flip">Flip</string>
     <string name="live_flip_on">Flip · on</string>
@@ -276,7 +277,7 @@
     <string name="feed_config_load_failed">Failed to load config</string>
     <string name="vod_category_unavailable">Categories temporarily unavailable; retry later</string>
     <string name="module_check_all">Check all modules</string>
-    <string name="preload_left_right">Use left/right to adjust</string>
+    <string name="preload_key_hint">Use up/down to adjust, left/right to switch buttons</string>
     <string name="tmdb_visual">Visual</string>
     <string name="common_back">Back</string>
     <string name="common_score">pts</string>

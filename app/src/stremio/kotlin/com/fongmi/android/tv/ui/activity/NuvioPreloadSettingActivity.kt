@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -149,6 +152,7 @@ class NuvioPreloadSettingActivity : FragmentActivity() {
         }
         var selected by remember(type) { mutableIntStateOf(values.indexOf(current).coerceAtLeast(0)) }
         val title = when (type) { THREADS -> getString(R.string.player_preload_threads); SIZE -> getString(R.string.player_preload_size); else -> getString(R.string.player_preload_time) }
+        val cancelFocus = remember { FocusRequester() }
 
         BackHandler { onCancel() }
 
@@ -157,13 +161,14 @@ class NuvioPreloadSettingActivity : FragmentActivity() {
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             NuvioTheme() {
+                LaunchedEffect(Unit) { cancelFocus.requestFocus() }
                 Column(
                     modifier = Modifier
                         .onPreviewKeyEvent { event ->
                             if (event.type == KeyEventType.KeyDown) {
                                 when (event.key) {
-                                    Key.DirectionLeft -> { selected = (selected - 1).coerceAtLeast(0); true }
-                                    Key.DirectionRight -> { selected = (selected + 1).coerceAtMost(values.size - 1); true }
+                                    Key.DirectionUp -> { selected = (selected + 1).coerceAtMost(values.size - 1); true }
+                                    Key.DirectionDown -> { selected = (selected - 1).coerceAtLeast(0); true }
                                     else -> false
                                 }
                             } else false
@@ -183,9 +188,9 @@ class NuvioPreloadSettingActivity : FragmentActivity() {
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(vertical = 10.dp)
                     )
-                    Text(text = NuvioStrings.get(R.string.preload_left_right), color = NuvioTheme.colors.TextSecondary, fontSize = 13.sp)
+                    Text(text = NuvioStrings.get(R.string.preload_key_hint), color = NuvioTheme.colors.TextSecondary, fontSize = 13.sp)
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DialogButton(label = NuvioStrings.get(R.string.common_cancel), onClick = onCancel)
+                        DialogButton(label = NuvioStrings.get(R.string.common_cancel), onClick = onCancel, modifier = Modifier.focusRequester(cancelFocus))
                         DialogButton(label = NuvioStrings.get(R.string.common_ok), onClick = { onConfirm(values[selected]) })
                     }
                 }
@@ -195,11 +200,12 @@ class NuvioPreloadSettingActivity : FragmentActivity() {
 
     @OptIn(ExperimentalTvMaterial3Api::class)
     @Composable
-    private fun RowScope.DialogButton(label: String, onClick: () -> Unit) {
+    private fun RowScope.DialogButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
         var focused by remember { mutableStateOf(false) }
         Box(
             modifier = Modifier
                 .weight(1f)
+                .then(modifier)
                 .clip(RoundedCornerShape(10.dp))
                 .background(if (focused) NuvioTheme.palette.secondary.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.03f))
                 .then(if (focused) Modifier.border(NuvioTheme.strokes.focus, NuvioTheme.colors.FocusRing, RoundedCornerShape(10.dp)) else Modifier)
