@@ -1,5 +1,9 @@
 package com.fongmi.android.tv.ui.activity
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
+import com.fongmi.android.tv.ui.stremio.nuvio.core.util.withAppLocale
+import com.fongmi.android.tv.ui.stremio.LocalePrefs
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -9,6 +13,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
 import com.fongmi.android.tv.ui.stremio.AppearancePrefs
+import com.fongmi.android.tv.ui.stremio.FontPrefs
 import com.fongmi.android.tv.ui.stremio.ThemePrefs
 import com.fongmi.android.tv.ui.stremio.nuvio.setting.NuvioSettingNav
 import com.fongmi.android.tv.ui.stremio.nuvio.setting.NuvioSettingSubScreen
@@ -16,7 +21,15 @@ import com.fongmi.android.tv.ui.stremio.nuvio.setting.SubSettingItem
 
 /** 画报闲置时长的展示：整分钟档用「分钟」，其余仍用「秒」。 */
 private fun formatIdleSeconds(seconds: Int): String =
-    if (seconds >= 60 && seconds % 60 == 0) "${seconds / 60} 分钟" else "$seconds 秒"
+    if (seconds >= 60 && seconds % 60 == 0) NuvioStrings.get(R.string.app_minutes, seconds / 60) else NuvioStrings.get(R.string.app_seconds, seconds)
+
+/** 字体大小档位的展示。 */
+private fun formatFontScale(scale: Float): String = when (scale) {
+    1.0f -> NuvioStrings.get(R.string.app_font_scale_100)
+    1.15f -> NuvioStrings.get(R.string.app_font_scale_115)
+    1.30f -> NuvioStrings.get(R.string.app_font_scale_130)
+    else -> "${(scale * 100).toInt()}%"
+}
 
 /** Nuvio 风格外观二级设置页：全屏 Hero / 紧凑海报 / 焦点缩放，切换即时生效。 */
 class NuvioAppearanceSettingActivity : FragmentActivity() {
@@ -30,6 +43,11 @@ class NuvioAppearanceSettingActivity : FragmentActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        LocalePrefs.init(newBase)
+        super.attachBaseContext(newBase.withAppLocale())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppearancePrefs.init(this)
@@ -39,34 +57,43 @@ class NuvioAppearanceSettingActivity : FragmentActivity() {
             val theme = ThemePrefs.current()
             val items = listOf(
                 SubSettingItem(
-                    "themeColor", "主题色",
+                    "themeColor", NuvioStrings.get(R.string.app_theme),
                     value = when (theme) {
-                        com.fongmi.android.tv.ui.stremio.nuvio.model.AppTheme.ARCTIC_BLUE -> "冰蓝"
-                        com.fongmi.android.tv.ui.stremio.nuvio.model.AppTheme.GOLD -> "鎏金"
-                        com.fongmi.android.tv.ui.stremio.nuvio.model.AppTheme.JADE -> "翡翠"
-                        com.fongmi.android.tv.ui.stremio.nuvio.model.AppTheme.GRAPHITE -> "石墨"
-                        com.fongmi.android.tv.ui.stremio.nuvio.model.AppTheme.OCEAN -> "海蓝"
-                        com.fongmi.android.tv.ui.stremio.nuvio.model.AppTheme.WHITE -> "简约白"
+                        com.fongmi.android.tv.ui.stremio.nuvio.model.AppTheme.ARCTIC_BLUE -> NuvioStrings.get(R.string.theme_arctic_blue)
+                        com.fongmi.android.tv.ui.stremio.nuvio.model.AppTheme.GOLD -> NuvioStrings.get(R.string.theme_gold)
+                        com.fongmi.android.tv.ui.stremio.nuvio.model.AppTheme.JADE -> NuvioStrings.get(R.string.theme_jade)
+                        com.fongmi.android.tv.ui.stremio.nuvio.model.AppTheme.GRAPHITE -> NuvioStrings.get(R.string.theme_graphite)
+                        com.fongmi.android.tv.ui.stremio.nuvio.model.AppTheme.OCEAN -> NuvioStrings.get(R.string.theme_ocean)
+                        com.fongmi.android.tv.ui.stremio.nuvio.model.AppTheme.WHITE -> NuvioStrings.get(R.string.theme_white)
                         else -> theme.displayName
                     },
                     presetThemes = ThemePrefs.PRESETS,
                     currentTheme = theme
                 ),
-                SubSettingItem("heroFullscreen", "首页全屏海报", switch = cfg.heroFullscreen),
-                SubSettingItem("cinematicEnabled", "画报模式", switch = cfg.cinematicEnabled),
                 SubSettingItem(
-                    "cinematicIdleSeconds", "无操作进入画报",
+                    "fontScale", NuvioStrings.get(R.string.app_font_size),
+                    value = formatFontScale(FontPrefs.currentScale())
+                ),
+                SubSettingItem(
+                    "fontFamily", NuvioStrings.get(R.string.app_font),
+                    value = FontPrefs.currentFont().displayName,
+                    description = NuvioStrings.get(R.string.app_font_note)
+                ),
+                SubSettingItem("heroFullscreen", NuvioStrings.get(R.string.app_hero_fullscreen), switch = cfg.heroFullscreen),
+                SubSettingItem("cinematicEnabled", NuvioStrings.get(R.string.app_cinematic), switch = cfg.cinematicEnabled),
+                SubSettingItem(
+                    "cinematicIdleSeconds", NuvioStrings.get(R.string.app_cinematic_idle),
                     value = formatIdleSeconds(cfg.cinematicIdleSeconds),
                     visible = cfg.cinematicEnabled
                 ),
                 SubSettingItem(
-                    "cinematicSlideSeconds", "画报切换间隔",
-                    value = "${cfg.cinematicSlideSeconds} 秒",
+                    "cinematicSlideSeconds", NuvioStrings.get(R.string.app_cinematic_interval),
+                    value = NuvioStrings.get(R.string.app_seconds, cfg.cinematicSlideSeconds),
                     visible = cfg.cinematicEnabled
                 )
             )
             NuvioSettingSubScreen(
-                title = "外观设置",
+                title = NuvioStrings.get(R.string.set_appearance),
                 items = items,
                 onItemClick = { handle(it) },
                 onNavigate = { NuvioSettingNav.handle(this@NuvioAppearanceSettingActivity, it) },
@@ -79,6 +106,17 @@ class NuvioAppearanceSettingActivity : FragmentActivity() {
     private fun handle(key: String) {
         val cfg = AppearancePrefs.current()
         when (key) {
+            "fontScale" -> {
+                val options = FontPrefs.SCALE_OPTIONS
+                val current = FontPrefs.currentScale()
+                val index = options.indexOfFirst { it >= current - 0.001f }.let { if (it < 0) 0 else it }
+                FontPrefs.setScale(options[(index + 1) % options.size])
+            }
+            "fontFamily" -> {
+                val options = FontPrefs.FONT_OPTIONS
+                val next = options[(options.indexOf(FontPrefs.currentFont()) + 1) % options.size]
+                FontPrefs.setFont(next)
+            }
             "heroFullscreen" -> AppearancePrefs.save(cfg.copy(heroFullscreen = !cfg.heroFullscreen))
             "cinematicEnabled" -> AppearancePrefs.save(cfg.copy(cinematicEnabled = !cfg.cinematicEnabled))
             // 数值项沿用设置页「点按切换」的交互：每按一次 OK 切到下一档，循环。

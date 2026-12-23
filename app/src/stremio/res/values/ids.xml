@@ -2,4 +2,5 @@
 <resources>
     <item name="nuvio_compose" type="id" />
     <item name="nuvio_player_ui" type="id" />
+    <item name="nuvio_toast" type="id" />
 </resources>

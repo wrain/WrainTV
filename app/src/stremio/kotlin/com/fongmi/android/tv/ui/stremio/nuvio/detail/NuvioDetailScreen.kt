@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.stremio.nuvio.detail
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloat
@@ -58,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
@@ -502,7 +505,7 @@ private fun DetailActions(
     onToggleLibrary: () -> Unit,
     onFocusChanged: (Boolean) -> Unit = {}
 ) {
-    val playLabel = if (hasPlaybackProgress) "继续播放" else "播放"
+    val playLabel = if (hasPlaybackProgress) NuvioStrings.get(R.string.detail_continue) else NuvioStrings.get(R.string.detail_play)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -521,7 +524,7 @@ private fun DetailActions(
         // 收藏（图标圆形按钮）
         NuvioCircleAction(
             glyph = if (inLibrary) "★" else "☆",
-            contentDescription = if (inLibrary) "取消收藏" else "收藏",
+            contentDescription = if (inLibrary) NuvioStrings.get(R.string.detail_unfav) else NuvioStrings.get(R.string.detail_fav),
             selected = inLibrary,
             onClick = onToggleLibrary
         )
@@ -613,7 +616,7 @@ private fun NuvioPillButton(
                     modifier = Modifier.padding(end = 12.dp).size(26.dp)
                 )
                 Text(
-                    text = "加载中…",
+                    text = NuvioStrings.get(R.string.common_loading),
                     color = Color.Black.copy(alpha = 0.7f),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
@@ -751,7 +754,10 @@ private fun DetailEpisodes(
 ) {
     // 集卡片的 FocusRequester 按线路+集 index 稳定缓存：换源重建列表后同一颗集仍能归还焦点。
     val episodeFocusMap = remember { mutableMapOf<String, FocusRequester>() }
-    // 当前获焦的集下标：用于单行选集左右到头时循环到另一端。
+    // 线路 Tab 的 FocusRequester 按索引缓存，供行内左右循环与下移默认落到选中线路。
+    val flagFocusMap = remember { mutableMapOf<Int, FocusRequester>() }
+    // 当前获焦的线路/集下标：用于各自单行左右到头时循环到另一端，不跨行。
+    var focusedFlagIndex by remember { mutableIntStateOf(0) }
     var focusedEpisodeIndex by remember { mutableIntStateOf(0) }
     // seamless 初始线路：优先选「含当前播放集」的那条线路（url 精确 → 集名匹配），
     // 对齐 FongMi 的 findHistoryEpisode：跨线路时集名才是稳定的定位键。
@@ -784,7 +790,7 @@ private fun DetailEpisodes(
         currentEpisode?.index?.let { if (it in episodes.indices) listState.scrollToItem(it) }
     }
     Column(modifier = Modifier.fillMaxWidth()) {
-        SectionTitle(text = "选集")
+        SectionTitle(text = NuvioStrings.get(R.string.detail_episodes))
         if (flags.size > 1) {
             // 线路太多/名称太长时普通 Row 会挤压错乱，改为 LazyRow 一直横向排列、可遥控横滑。
             val flagListState = rememberLazyListState()
@@ -796,10 +802,40 @@ private fun DetailEpisodes(
                 state = flagListState,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 // 左侧留白 = 聚焦放大(1.08)后边框外扩量，避免最左线路聚焦时左边框被裁切显示不全。
-                contentPadding = PaddingValues(start = 12.dp, end = 32.dp)
+                contentPadding = PaddingValues(start = 12.dp, end = 32.dp),
+                // 焦点进入线路行时由 onEnter 指向当前选中线路；左右到头只在线路行内循环。
+                modifier = Modifier
+                    .focusProperties {
+                        onEnter = {
+                            val target = safeIndex.coerceIn(0, flags.lastIndex)
+                            focusedFlagIndex = target
+                            flagFocusMap.getOrPut(target) { FocusRequester() }
+                        }
+                    }
+                    .onKeyEvent { event ->
+                        val native = event.nativeKeyEvent
+                        if (native.action != AndroidKeyEvent.ACTION_DOWN || flags.isEmpty()) {
+                            return@onKeyEvent false
+                        }
+                        val targetIndex = when (native.keyCode) {
+                            AndroidKeyEvent.KEYCODE_DPAD_LEFT -> if (focusedFlagIndex <= 0) flags.lastIndex else return@onKeyEvent false
+                            AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> if (focusedFlagIndex >= flags.lastIndex) 0 else return@onKeyEvent false
+                            else -> return@onKeyEvent false
+                        }
+                        val requester = flagFocusMap.getOrPut(targetIndex) { FocusRequester() }
+                        focusedFlagIndex = targetIndex
+                        runCatching { requester.requestFocus() }
+                        true
+                    }
             ) {
                 itemsIndexed(flags) { index, flag ->
-                    NuvioTab(text = flag.name, selected = index == safeIndex) {
+                    val requester = flagFocusMap.getOrPut(index) { FocusRequester() }
+                    NuvioTab(
+                        text = flag.name,
+                        selected = index == safeIndex,
+                        focusRequester = requester,
+                        onFocused = { focusedFlagIndex = index }
+                    ) {
                         // UI 即时反馈 + 转发给原版 controller 真正切线路（含 seamless 定位与切播放源）。
                         selectedFlag = index
                         onFlagClick(flag)
@@ -812,7 +848,7 @@ private fun DetailEpisodes(
         if (episodes.isEmpty()) {
             // 无真实线路时给明确空态，不再用模拟分集冒充数据。
             Text(
-                text = if (loading) "正在加载播放线路…" else "暂无可用播放线路",
+                text = if (loading) NuvioStrings.get(R.string.detail_loading_lines) else NuvioStrings.get(R.string.detail_no_lines),
                 color = NuvioTheme.colors.TextSecondary,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(vertical = 12.dp)
@@ -824,25 +860,35 @@ private fun DetailEpisodes(
                 // 左侧留白与线路行一致（start=12dp），保证「线路」与「选集」两行左边界对齐；
                 // 同时给聚焦放大的卡片边框留出空间，避免最左一集边框被裁。
                 contentPadding = PaddingValues(start = 12.dp, end = 32.dp),
-                // 单行选集左右到头循环：仅消费首/末项的越界方向，中间交默认焦点导航。
-                modifier = Modifier.onKeyEvent { event ->
-                    val native = event.nativeKeyEvent
-                    if (native.action != AndroidKeyEvent.ACTION_DOWN || episodes.isEmpty()) {
-                        return@onKeyEvent false
+                // 焦点进入选集行时由 onEnter 指向当前播放集；单行选集左右到头循环，
+                // 仅消费首/末项的越界方向，中间交默认焦点导航。
+                modifier = Modifier
+                    .focusProperties {
+                        onEnter = {
+                            val target = (currentEpisode?.index ?: 0).coerceIn(0, episodes.lastIndex)
+                            focusedEpisodeIndex = target
+                            val targetEp = episodes[target]
+                            episodeFocusMap.getOrPut("${safeIndex}:${targetEp.index}") { FocusRequester() }
+                        }
                     }
-                    val targetIndex = when (native.keyCode) {
-                        AndroidKeyEvent.KEYCODE_DPAD_LEFT -> if (focusedEpisodeIndex <= 0) episodes.lastIndex else return@onKeyEvent false
-                        AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> if (focusedEpisodeIndex >= episodes.lastIndex) 0 else return@onKeyEvent false
-                        else -> return@onKeyEvent false
+                    .onKeyEvent { event ->
+                        val native = event.nativeKeyEvent
+                        if (native.action != AndroidKeyEvent.ACTION_DOWN || episodes.isEmpty()) {
+                            return@onKeyEvent false
+                        }
+                        val targetIndex = when (native.keyCode) {
+                            AndroidKeyEvent.KEYCODE_DPAD_LEFT -> if (focusedEpisodeIndex <= 0) episodes.lastIndex else return@onKeyEvent false
+                            AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> if (focusedEpisodeIndex >= episodes.lastIndex) 0 else return@onKeyEvent false
+                            else -> return@onKeyEvent false
+                        }
+                        val targetEp = episodes[targetIndex]
+                        val targetKey = "${safeIndex}:${targetEp.index}"
+                        val targetRequester = episodeFocusMap.getOrPut(targetKey) { FocusRequester() }
+                        focusedEpisodeIndex = targetIndex
+                        // requestFocus 触发 LazyRow 默认 bringIntoView，自动滚到目标集，无需手动 scrollToItem。
+                        runCatching { targetRequester.requestFocus() }
+                        true
                     }
-                    val targetEp = episodes[targetIndex]
-                    val targetKey = "${safeIndex}:${targetEp.index}"
-                    val targetRequester = episodeFocusMap.getOrPut(targetKey) { FocusRequester() }
-                    focusedEpisodeIndex = targetIndex
-                    // requestFocus 触发 LazyRow 默认 bringIntoView，自动滚到目标集，无需手动 scrollToItem。
-                    runCatching { targetRequester.requestFocus() }
-                    true
-                }
             ) {
                 itemsIndexed(episodes) { index, ep ->
                     val isCurrent = currentEpisode?.index == ep.index
@@ -878,7 +924,13 @@ private fun initialFlagIndex(
 }
 
 @Composable
-private fun NuvioTab(text: String, selected: Boolean, onClick: () -> Unit) {
+private fun NuvioTab(
+    text: String,
+    selected: Boolean,
+    focusRequester: FocusRequester? = null,
+    onFocused: () -> Unit = {},
+    onClick: () -> Unit
+) {
     // 焦点状态由 interactionSource 持有：按 OK 触发重组时，局部 remember 状态会被重置，
     // 但焦点仍停留在节点上（onFocusChanged 不会补发），导致边框熄灭。
     // collectIsFocusedAsState 由 interactionSource 维护，重组不丢，边框稳定保持。
@@ -920,7 +972,9 @@ private fun NuvioTab(text: String, selected: Boolean, onClick: () -> Unit) {
             )
             // focusable 与 clickable 共用同一 interactionSource：按 OK 重组后焦点
             // 即便落到 clickable 自建的 node，collectIsFocusedAsState 仍为 true，边框不灭。
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .focusable(interactionSource = interactionSource)
+            .onFocusChanged { if (it.isFocused) onFocused() }
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -1041,21 +1095,59 @@ private fun EpisodeCard(
 @Composable
 private fun DetailCastAndRating(cast: List<DetailCast>) {
     if (cast.isEmpty()) return
+    val leading = remember(cast) { cast.filter { it.isLead } }
+    val actors = remember(cast) { cast.filterNot { it.isLead } }
+    val total = leading.size + actors.size
+    val hasDivider = leading.isNotEmpty() && actors.isNotEmpty()
+    val cardSize = 100.dp
+    val itemWidth = 150.dp
+    val rowInteractionSource = remember { MutableInteractionSource() }
+    val rowFocused by rowInteractionSource.collectIsFocusedAsState()
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // 导演/编剧与演员同属一行：整行只设一个焦点节点，左右键在行内移动高亮，
+    // 上下键因此只会离开整行（回到选集等上一行），不会误落到同行导演卡片。
+    var focusedIndex by remember(cast) { mutableIntStateOf(0) }
+    fun lazyIndex(memberIndex: Int): Int =
+        if (hasDivider && memberIndex >= leading.size) memberIndex + 1 else memberIndex
+    LaunchedEffect(rowFocused) {
+        if (rowFocused) runCatching { listState.scrollToItem(lazyIndex(focusedIndex.coerceIn(0, total - 1))) }
+    }
     Column(modifier = Modifier.fillMaxWidth()) {
-        SectionTitle(text = "创建者与演员")
-        val leading = remember(cast) { cast.filter { it.isLead } }
-        val actors = remember(cast) { cast.filterNot { it.isLead } }
-        val cardSize = 100.dp
-        val itemWidth = 150.dp
+        SectionTitle(text = NuvioStrings.get(R.string.detail_cast))
         LazyRow(
+            state = listState,
             contentPadding = PaddingValues(vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .focusable(interactionSource = rowInteractionSource)
+                .onKeyEvent { event ->
+                    val native = event.nativeKeyEvent
+                    if (native.action != AndroidKeyEvent.ACTION_DOWN || total <= 1) {
+                        return@onKeyEvent false
+                    }
+                    val delta = when (native.keyCode) {
+                        AndroidKeyEvent.KEYCODE_DPAD_LEFT -> -1
+                        AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> 1
+                        else -> return@onKeyEvent false
+                    }
+                    val next = (focusedIndex + delta).coerceIn(0, total - 1)
+                    if (next == focusedIndex) return@onKeyEvent false
+                    focusedIndex = next
+                    scope.launch { listState.animateScrollToItem(lazyIndex(next)) }
+                    true
+                }
         ) {
-            items(leading) { person ->
-                CastMemberItem(cast = person, itemWidth = itemWidth, cardSize = cardSize)
+            itemsIndexed(leading) { index, person ->
+                CastMemberItem(
+                    cast = person,
+                    itemWidth = itemWidth,
+                    cardSize = cardSize,
+                    focused = rowFocused && focusedIndex == index
+                )
             }
-            if (leading.isNotEmpty() && actors.isNotEmpty()) {
+            if (hasDivider) {
                 // 分隔线只占自身 1dp 宽度（不占满 itemWidth），LazyRow 的 CenterVertically 让线垂直居中。
                 item {
                     Box(
@@ -1066,8 +1158,13 @@ private fun DetailCastAndRating(cast: List<DetailCast>) {
                     )
                 }
             }
-            items(actors) { person ->
-                CastMemberItem(cast = person, itemWidth = itemWidth, cardSize = cardSize)
+            itemsIndexed(actors) { index, person ->
+                CastMemberItem(
+                    cast = person,
+                    itemWidth = itemWidth,
+                    cardSize = cardSize,
+                    focused = rowFocused && focusedIndex == leading.size + index
+                )
             }
         }
     }
@@ -1075,10 +1172,7 @@ private fun DetailCastAndRating(cast: List<DetailCast>) {
 
 /** Nuvio CastMemberItem：圆形头像（focus 圆形圆环）+ 左对齐的名字与角色两行。 */
 @Composable
-private fun CastMemberItem(cast: DetailCast, itemWidth: Dp, cardSize: Dp) {
-    // 同上：焦点状态交给 interactionSource，避免重组后边框熄灭。
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
+private fun CastMemberItem(cast: DetailCast, itemWidth: Dp, cardSize: Dp, focused: Boolean) {
     Column(
         modifier = Modifier.width(itemWidth),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -1091,8 +1185,7 @@ private fun CastMemberItem(cast: DetailCast, itemWidth: Dp, cardSize: Dp) {
                 .then(
                     if (focused) Modifier.border(NuvioTheme.spacing.xxs, brush = NuvioTheme.focusRing.brush(), shape = CircleShape)
                     else Modifier
-                )
-                .focusable(interactionSource = interactionSource),
+                ),
             contentAlignment = Alignment.Center
         ) {
             val avatar = cast.avatarUrl

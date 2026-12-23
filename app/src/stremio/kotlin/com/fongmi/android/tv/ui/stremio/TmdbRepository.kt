@@ -1,5 +1,9 @@
 package com.fongmi.android.tv.ui.stremio
 
+import com.fongmi.android.tv.ui.stremio.AppLanguage
+import com.fongmi.android.tv.ui.stremio.LocalePrefs
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.Dispatchers
@@ -287,6 +291,20 @@ class TmdbRepository {
     private val searchCache = mutableMapOf<String, TmdbMedia?>()
     private val creditsCache = mutableMapOf<Pair<String, Int>, TmdbCredits?>()
 
+    init {
+        INSTANCES.add(this)
+    }
+
+    private fun clearCache() {
+        detailCache.clear()
+        detailResponseCache.clear()
+        alternativesCache.clear()
+        seasonDetailCache.clear()
+        candidateCache.clear()
+        searchCache.clear()
+        creditsCache.clear()
+    }
+
     /**
      * 一条龙解析订阅源标题到对应「年份/季」的 TMDB 元数据。
      *
@@ -306,7 +324,7 @@ class TmdbRepository {
 
             val apiKey = TmdbPrefs.apiKey.trim()
             if (apiKey.isEmpty()) return@withContext candidates.first()
-            val language = "zh-CN"
+            val language = LocalePrefs.current().tmdbLanguage
 
             // 带季号时，在候选里挑「真正拥有这一季」的那部剧（如恋爱兄妹第2季属于 2024 那部，
             // 而非年份更新但只有第1季的 2025 版）。信息不足时退回年份最吻合的候选。
@@ -485,7 +503,7 @@ class TmdbRepository {
         if (apiKey.isEmpty()) return null
         val result: TmdbCredits? = try {
             val type = if (mediaType == "tv") "tv" else "movie"
-            val builder = apiUrl("3/$type/$id/credits").addQueryParameter("language", "zh-CN")
+            val builder = apiUrl("3/$type/$id/credits").addQueryParameter("language", LocalePrefs.current().tmdbLanguage)
             val request = authRequest(builder, apiKey)
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) null
@@ -640,7 +658,7 @@ class TmdbRepository {
 
     private fun search(query: String, apiKey: String): List<TmdbMedia> {
         val builder = apiUrl("3/search/multi")
-            .addQueryParameter("language", "zh-CN")
+            .addQueryParameter("language", LocalePrefs.current().tmdbLanguage)
             .addQueryParameter("query", query)
             .addQueryParameter("page", "1")
             .addQueryParameter("include_adult", "false")
@@ -782,18 +800,18 @@ class TmdbRepository {
         imageBase: String
     ): String? = withContext(Dispatchers.IO) {
         val key = apiKey.trim()
-        if (key.isEmpty()) return@withContext "Key 不能为空"
+        if (key.isEmpty()) return@withContext NuvioStrings.get(R.string.tmdb_key_empty)
         try {
             val base = apiBase.trim().ifEmpty { "https://api.tmdb.org" }.trimEnd('/')
             val parsed = base.toHttpUrlOrNull()
-                ?: return@withContext "API 域名无效"
+                ?: return@withContext NuvioStrings.get(R.string.tmdb_api_invalid)
             val url = parsed.newBuilder().addPathSegments("3/configuration")
             val req = authRequest(url, key)
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
                     return@withContext when (resp.code) {
-                        401 -> "鉴权失败：Key 无效或已过期"
-                        404, 502, 503 -> "API 域名不可用（HTTP ${resp.code}）"
+                        401 -> NuvioStrings.get(R.string.tmdb_auth_failed)
+                        404, 502, 503 -> NuvioStrings.get(R.string.tmdb_api_unavailable, resp.code)
                         else -> "HTTP ${resp.code}"
                     }
                 }
@@ -803,11 +821,11 @@ class TmdbRepository {
             val imgUrl = "$img/w92/1E5baAaEse26fej7uHcjOgEE2t2.jpg"
             val imgReq = Request.Builder().url(imgUrl).head().build()
             client.newCall(imgReq).execute().use { resp ->
-                if (!resp.isSuccessful) return@withContext "图片域名不可用（HTTP ${resp.code}）"
+                if (!resp.isSuccessful) return@withContext NuvioStrings.get(R.string.tmdb_image_unavailable, resp.code)
             }
             null
         } catch (e: Exception) {
-            "连接失败：${e.message ?: "网络不可达"}"
+            NuvioStrings.get(R.string.tmdb_conn_failed, e.message ?: NuvioStrings.get(R.string.tmdb_unreachable))
         }
     }
 
@@ -818,12 +836,30 @@ class TmdbRepository {
      */
     private fun logoPriority(language: String?, country: String?): Int {
         val isChinese = language == "zh" || language == "zh-CN" || language == "zh-Hans" || language == "zh-Hant"
-        return when {
-            isChinese && country == "CN" -> 0      // 简体中文
-            isChinese -> 1                          // 其它中文（港澳台繁体）
-            language == "en" -> 2
-            language.isNullOrBlank() -> 3
-            else -> 4
+        val isSimplified = isChinese && country == "CN"
+        val isTraditional = isChinese && country != "CN"
+        return when (LocalePrefs.current()) {
+            AppLanguage.ENGLISH -> when {
+                language == "en" -> 0
+                language.isNullOrBlank() -> 1
+                isSimplified -> 2
+                isTraditional -> 3
+                else -> 4
+            }
+            AppLanguage.TRADITIONAL_CHINESE -> when {
+                isTraditional -> 0
+                isSimplified -> 1
+                language == "en" -> 2
+                language.isNullOrBlank() -> 3
+                else -> 4
+            }
+            else -> when {
+                isSimplified -> 0
+                isTraditional -> 1
+                language == "en" -> 2
+                language.isNullOrBlank() -> 3
+                else -> 4
+            }
         }
     }
 
@@ -840,7 +876,10 @@ class TmdbRepository {
             .addQueryParameter("language", language)
             // 一次请求顺带拿分级，避免额外 N+1：电影用 release_dates，剧集用 content_ratings。
             .addQueryParameter("append_to_response", "images,release_dates,content_ratings")
-            .addQueryParameter("include_image_language", "zh,en,null")
+            .addQueryParameter(
+                "include_image_language",
+                if (LocalePrefs.current() == AppLanguage.ENGLISH) "en,null,zh" else "zh,en,null"
+            )
         val request = authRequest(builder, apiKey)
         val result = client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) null
@@ -855,7 +894,7 @@ class TmdbRepository {
         val base = TmdbPrefs.apiBase.trim()
             .ifEmpty { "https://api.tmdb.org" }.trimEnd('/')
         val parsed = base.toHttpUrlOrNull()
-            ?: throw IllegalStateException("TMDB API 地址无效：$base")
+            ?: throw IllegalStateException(NuvioStrings.get(R.string.tmdb_api_url_invalid, base))
         return parsed.newBuilder().addPathSegments(path)
     }
 
@@ -883,6 +922,13 @@ class TmdbRepository {
         private const val MIN_MATCH_SCORE = 40
         private const val EXACT_MATCH_SCORE = 100
         private const val PARTIAL_MATCH_SCORE = 80
+        private val INSTANCES = java.util.concurrent.CopyOnWriteArrayList<TmdbRepository>()
+
+        /** 语言切换后清空所有实例内存缓存，避免继续返回旧语言的标题/简介/logo。 */
+        fun clearLanguageCache() {
+            INSTANCES.forEach { it.clearCache() }
+        }
+
         private const val TOKEN_MATCH_SCORE = 25
         private const val TYPE_MATCH_BONUS = 10
         private const val YEAR_MATCH_BONUS = 45

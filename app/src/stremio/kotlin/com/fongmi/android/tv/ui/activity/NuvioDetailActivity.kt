@@ -1,5 +1,8 @@
 package com.fongmi.android.tv.ui.activity
 
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
+import com.fongmi.android.tv.ui.stremio.nuvio.core.util.withAppLocale
+import com.fongmi.android.tv.ui.stremio.LocalePrefs
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -10,8 +13,33 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,6 +50,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.ui.PlayerSeekView
 import androidx.media3.ui.PlayerView
 import androidx.viewbinding.ViewBinding
+import com.fongmi.android.tv.App
 import com.fongmi.android.tv.R
 import com.fongmi.android.tv.api.DanmakuApi
 import com.fongmi.android.tv.api.SiteApi
@@ -56,6 +85,7 @@ import com.fongmi.android.tv.ui.stremio.nuvio.detail.NuvioDetailData
 import com.fongmi.android.tv.ui.stremio.nuvio.detail.NuvioDetailRepository
 import com.fongmi.android.tv.utils.Notify
 import com.fongmi.android.tv.utils.Util
+import com.github.catvod.Runtime
 import com.github.catvod.utils.Trans
 import com.fongmi.android.tv.ui.stremio.nuvio.detail.NuvioDetailScreen
 import com.fongmi.android.tv.ui.stremio.nuvio.detail.SubscriptionDetail
@@ -63,6 +93,7 @@ import com.fongmi.android.tv.ui.stremio.nuvio.player.NuvioPlayerOverlay
 import com.fongmi.android.tv.ui.stremio.nuvio.player.NuvioPlayerUiState
 import com.fongmi.android.tv.utils.Clock
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -186,6 +217,9 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
     private var playbackStatus: String? = null
     /** 播放器是否已出画面并盖掉详情。播放态禁用 Compose BackHandler，改由 Activity 收起播放器回详情。 */
     private val playerShownFlow = MutableStateFlow(false)
+    /** 右上角的原版提示：带序号，保证连续相同原因也能逐条刷新 3 秒。 */
+    private val toastFlow = MutableStateFlow<NuvioToastEvent?>(null)
+    private var toastSeq = 0L
     private val requestToken = AtomicInteger(0)
 
     /**
@@ -279,8 +313,16 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
     private var switchWatchActive = false
     private val switchWatchdogMs = 2000L
 
+    override fun attachBaseContext(newBase: Context) {
+        LocalePrefs.init(newBase)
+        super.attachBaseContext(newBase.withAppLocale())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 纯 UI 层接管 spider/云盘的 toast 出口（原版在 App.attachBaseContext 里指向 Notify.show），
+        // 原封不动转到播放页右上角浮层；onDestroy 恢复原回调，不影响其他页面。
+        Runtime.setToast { text -> showNuvioToast(text) }
         // 详情页自己也调 TMDB（演员 + 视觉补齐），进程被回收后从详情页冷启时首页未初始化过，
         // 这里兜底 init，避免 TmdbPrefs.apiKey 抛「未初始化」导致补齐整段失败。
         com.fongmi.android.tv.ui.stremio.TmdbPrefs.init(this)
@@ -404,7 +446,7 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
                             libraryFlow.value = kept
                             android.widget.Toast.makeText(
                                 this@NuvioDetailActivity,
-                                if (kept) "已加入收藏" else "已取消收藏",
+                                if (kept) NuvioStrings.get(R.string.detail_added_fav) else NuvioStrings.get(R.string.detail_removed_fav),
                                 android.widget.Toast.LENGTH_SHORT
                             ).show()
                         },
@@ -425,7 +467,7 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
                         onEpisodeClick = { ep ->
                             Log.i(TAG, "onEpisodeClick name=${ep.name} hasSource=${ep.source != null} playId=${ep.playId}")
                             playbackAllowed = true
-                            updateStatusBar("正在准备播放…")
+                            updateStatusBar(NuvioStrings.get(R.string.detail_preparing))
                             ep.source?.let { mVod.selectEpisode(it) } ?: playEpisode(ep.playId)
                         }
                     )
@@ -467,6 +509,22 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
             }
         }
         playerBinding.nuvioRoot.addView(playerUiView)
+
+        // 右上角原版提示层：独立于控制栏显隐，无内容时不绘制、不抢焦点。
+        val toastView = ComposeView(this).apply {
+            id = com.fongmi.android.tv.R.id.nuvio_toast
+            isFocusable = false
+            isClickable = false
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            setContent {
+                val toastEvent by toastFlow.collectAsStateWithLifecycle()
+                NuvioToastOverlay(toastEvent) { toastFlow.value = null }
+            }
+        }
+        playerBinding.nuvioRoot.addView(toastView)
     }
 
     /**
@@ -530,10 +588,9 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
     }
 
     /**
-     * 方案 A 兜底：退出详情时 PlaybackService.onDestroy → HomeActivity.releaseResources()
-     * → VodConfig.destroy() 会把全局 sites 清空；二次进详情时 fallback 搜索拿到 0 个站点，
-     * 线路永远加载不出来。这里在 checkId 前检查 sites，为空则在 IO 线程同步重载配置。
-     * ensureLoaded() 内部 isLoaded() = !sites.isEmpty()，sites 为空时不会短路，会真正重载。
+     * 兜底：仅当 VodConfig.sites 异常为空时（如首次冷启动或外部清空），
+     * 在 IO 线程重载配置后再 checkId，避免线路加载不出来。
+     * 常规场景下 StremioHomeActivity 常驻会阻止 releaseResources() 销毁配置，不会走到这里。
      */
     private fun checkIdWithConfig() {
         lifecycleScope.launch {
@@ -659,7 +716,7 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
     /** Compose 点「播放 / 继续播放」（Hero 大按钮）：优先从上次线路对应集起播。 */
     private fun playEpisode(playId: String?) {
         playbackAllowed = true
-        updateStatusBar("正在准备播放…")
+        updateStatusBar(NuvioStrings.get(R.string.detail_preparing))
         val flags = currentVod?.flags?.takeIf { it.isNotEmpty() } ?: return
         // 优先 controller 当前线路（历史恢复后即上次线路），其次历史 vodFlag、UI 高亮线路。
         val preferred = flags.firstOrNull { it.isSelected() }
@@ -702,9 +759,33 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
     override fun getHistoryKey(): String = KeepHelper.historyKey(currentMedia)
 
     // ---------------- VodPlaybackHost：页面/播放器状态 ----------------
-    override fun isSiteChangeable(): Boolean = runCatching {
-        VodConfig.get().getSite(currentMedia?.siteKey.orEmpty()).isChangeable
-    }.getOrDefault(false)
+    // 订阅的 changeable 禁止的是「跨站换源」；同一站源内依次试下一条线路不算跨站。
+    // isSiteChangeable() 全项目仅被 VodFallbackPolicy.fallbackToNextLineOrSource() 首行调用：
+    // 返回 true 时底座先走 fallbackToNextLine() 并立即返回，不会跨站；线路用尽才会 fallbackToNextSource()。
+    // 因此纯 UI 层即可先试完本源所有线路，试完后完全尊重订阅声明，禁止跨站时收尾停转圈并友好提醒。
+    override fun isSiteChangeable(): Boolean {
+        val flags = dataFlow.value?.flags.orEmpty().mapNotNull { it.source }
+        val currentIndex = flags.indexOfFirst { it.isSelected() }
+            .let { if (it >= 0) it else flags.indexOfFirst { flag ->
+                stripParentheses(if (flag.show.isNotBlank()) flag.show else flag.flag) == selectedFlagFlow.value
+            } }
+            .let { if (it >= 0) it else 0 } // 对齐 VodPlaybackState.getFlagPosition() 无选中时返回 0
+        if (flags.isNotEmpty() && currentIndex + 1 < flags.size) return true
+        val siteChangeable = runCatching {
+            VodConfig.get().getSite(currentMedia?.siteKey.orEmpty()).isChangeable
+        }.getOrDefault(false)
+        if (!siteChangeable) {
+            // 本源线路已全部尝试且订阅禁止跨站换源：关掉加载状态栏，避免一直转圈。
+            updateStatusBar(null)
+            if (playbackAllowed) {
+                val site = siteNameFlow.value.ifBlank { currentMedia?.siteKey.orEmpty() }
+                Log.i(TAG, "本源线路已试完且订阅禁止换源 site=$site，停止状态栏转圈")
+                val tip = if (site.isNotBlank()) NuvioStrings.get(R.string.detail_lines_exhausted, site) else NuvioStrings.get(R.string.detail_lines_exhausted_generic)
+                showNuvioToast(tip, 6000L)
+            }
+        }
+        return siteChangeable
+    }
     override fun isFromCollect(): Boolean = false
     override fun isHostFinishing(): Boolean = isFinishing || isDestroyed
     override fun isPlayerEmpty(): Boolean = player().isEmpty()
@@ -731,7 +812,7 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
             cancelSwitchWatchdog()
         }
         // 只在用户已点播后显示，避免详情页加载/历史恢复阶段误弹状态条。
-        if (playbackAllowed && playbackStatus == null) updateStatusBar("正在准备播放…")
+        if (playbackAllowed && playbackStatus == null) updateStatusBar(NuvioStrings.get(R.string.detail_preparing))
     }
     override fun prepareSource(item: Vod) {
         currentVod = item
@@ -783,7 +864,11 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         // 关键：错误必须交回原版 fallback。原版 fallbackToNextLineOrSource() 会先切本源下一条线路，
         // 线路用尽后自动搜索并切下一个站源。之前在这里按「本源最后一条线路」提前 return，
         // 把「本源线路用尽」误当成「所有站源用尽」，导致只切一个源就卡住。
-        if (playbackAllowed) updateStatusBar(if (msg.isNotBlank()) "播放失败：$msg，正在尝试其他线路或来源…" else "播放失败，正在尝试其他线路或来源…")
+        if (playbackAllowed) {
+            // 原版解码/播放错误原文弹右上角，3 秒自动消失；状态栏只保留推进提示。
+            if (msg.isNotBlank()) showNuvioToast(msg)
+            updateStatusBar(NuvioStrings.get(R.string.detail_play_failed_try))
+        }
         mVod.playbackError(msg)
     }
 
@@ -822,7 +907,7 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         // 真正出画面：本次切线路成功，撤销看门狗，避免后续失败被误判成「最后一条线路」。
         clearSwitchWatch()
         // 出画面即代表准备完成：无论首次起播还是通知栏切集（playerShown 已 true），
-        // 都要清掉 onPlaybackRequested 设的"正在准备播放…"，否则切集时状态栏卡住不消失。
+        // 都要清掉 onPlaybackRequested 设的NuvioStrings.get(R.string.detail_preparing)，否则切集时状态栏卡住不消失。
         updateStatusBar(null)
         if (playerShown) return
         Log.i(TAG, "onVideoSizeChanged 真正出画面 ${size.width}x${size.height} → showPlayer")
@@ -895,6 +980,9 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
     }
 
     override fun onDestroy() {
+        // 恢复原版全局 toast 出口，避免后续页面继续走播放页右上角浮层。
+        Runtime.setToast { text -> App.post { Notify.show(text) } }
+        toastFlow.value = null
         hideControls()
         stopNetSpeedTicker()
         mClock.release()
@@ -932,7 +1020,7 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
 
         // ① 站点解析已带弹幕：PlaySpec 起播时已默认选中第一条，自动加载不再用接口覆盖/叠加。
         if (result.danmaku.isNotEmpty()) {
-            if (isCurrent()) notifyIfShown("弹幕加载成功")
+            if (isCurrent()) notifyIfShown(NuvioStrings.get(R.string.detail_danmaku_loaded))
             return
         }
 
@@ -942,7 +1030,7 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
             { items ->
                 if (!isCurrent()) return@search
                 if (items.isNullOrEmpty()) {
-                    notifyIfShown("未找到匹配弹幕，可在弹幕搜索中手动选择")
+                    notifyIfShown(NuvioStrings.get(R.string.detail_danmaku_no_match))
                     return@search
                 }
                 val ranked = items.map { it to danmakuMatchScore(it, history.vodName, episode.name) }
@@ -959,14 +1047,14 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
                         "弹幕候选均不匹配 title=${history.vodName} episode=${episode.name} " +
                             "candidates=${items.map { it.name }} scores=${ranked.map { it.second }}"
                     )
-                    notifyIfShown("未找到匹配弹幕，可在弹幕搜索中手动选择")
+                    notifyIfShown(NuvioStrings.get(R.string.detail_danmaku_no_match))
                     return@search
                 }
                 player().setDanmaku(best.first)
                 Log.i(TAG, "弹幕匹配成功 name=${best.first.name} score=${best.second}")
-                notifyIfShown("弹幕加载成功")
+                notifyIfShown(NuvioStrings.get(R.string.detail_danmaku_loaded))
             },
-            { _ -> if (isCurrent()) notifyIfShown("弹幕加载失败") }
+            { _ -> if (isCurrent()) notifyIfShown(NuvioStrings.get(R.string.detail_danmaku_load_failed)) }
         )
     }
 
@@ -1171,7 +1259,7 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
                 val enabled = !DanmakuSetting.isShow()
                 DanmakuSetting.putShow(enabled)
                 player().setDanmakuEnabled(enabled)
-                Notify.show(if (enabled) "弹幕已开启" else "弹幕已关闭")
+                Notify.show(if (enabled) NuvioStrings.get(R.string.detail_danmaku_on) else NuvioStrings.get(R.string.detail_danmaku_off))
             }
             com.fongmi.android.tv.ui.stremio.nuvio.player.NuvioPlayerAction.REFRESH ->
                 if (::mVod.isInitialized) mVod.refresh()
@@ -1192,14 +1280,14 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         val position = player().getPosition()
         val duration = player().getDuration()
         if (!player().canSetOpening(position, duration)) {
-            Notify.show("当前位置不能设置片头")
+            Notify.show(NuvioStrings.get(R.string.detail_intro_invalid))
             return
         }
         // 播放器在切集/边界时 position 可能短暂为负，写库与 Toast 前统一钳到非负，
         // 避免 Util.timeMs 把负数渲染成「-00:01」闪一帧。
         val safePosition = position.coerceAtLeast(0)
         setOpening(safePosition)
-        Notify.show("片头已设为 ${Util.timeMs(safePosition)}")
+        Notify.show(NuvioStrings.get(R.string.detail_intro_set, Util.timeMs(safePosition)))
     }
 
     /** 短按片尾：把「时长 - 当前位置」记为片尾时长；只在原版允许的结尾区间内生效。 */
@@ -1208,13 +1296,13 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         val position = player().getPosition()
         val duration = player().getDuration()
         if (!player().canSetEnding(position, duration)) {
-            Notify.show("当前位置不能设置片尾")
+            Notify.show(NuvioStrings.get(R.string.detail_outro_invalid))
             return
         }
         // position 在结尾可能略超 duration，差值会是负数；先钳到 0 再写库和提示。
         val ending = (duration - position).coerceAtLeast(0)
         setEnding(ending)
-        Notify.show("片尾已设为 ${Util.timeMs(ending)}")
+        Notify.show(NuvioStrings.get(R.string.detail_outro_set, Util.timeMs(ending)))
     }
 
     /** 上下键微调：与原版一致，上 +1 秒、下 -1 秒，最小 0。 */
@@ -1239,11 +1327,11 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         when (action) {
             com.fongmi.android.tv.ui.stremio.nuvio.player.NuvioPlayerAction.OPENING -> {
                 setOpening(History.AUTO_SKIP)
-                Notify.show("片头已恢复自动")
+                Notify.show(NuvioStrings.get(R.string.detail_intro_auto))
             }
             com.fongmi.android.tv.ui.stremio.nuvio.player.NuvioPlayerAction.ENDING -> {
                 setEnding(History.AUTO_SKIP)
-                Notify.show("片尾已恢复自动")
+                Notify.show(NuvioStrings.get(R.string.detail_outro_auto))
             }
             else -> return
         }
@@ -1330,7 +1418,7 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         val target = index.coerceIn(0, (PlayerSetting.getEngineCount() - 1).coerceAtLeast(0))
         if (target == runCatching { player().getEngine() }.getOrDefault(PlayerSetting.ENGINE_EXO)) return
         player().setEngine(target)
-        Notify.show("播放器已切换为 ${engineName(target)}")
+        Notify.show(NuvioStrings.get(R.string.detail_player_switched, engineName(target)))
         refreshPlayerUi()
         showControls()
     }
@@ -1342,7 +1430,7 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         val mode = modes.getOrNull(index) ?: return
         if (mode == runCatching { player().getDecoderMode(C.TRACK_TYPE_VIDEO) }.getOrNull()) return
         player().setDecoderMode(C.TRACK_TYPE_VIDEO, mode)
-        Notify.show("视频解码已切换为 ${decoderLabel(mode)}")
+        Notify.show(NuvioStrings.get(R.string.detail_decoder_switched, decoderLabel(mode)))
         refreshPlayerUi()
         showControls()
     }
@@ -1351,10 +1439,10 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         if (engine == PlayerSetting.ENGINE_MPV) "MPV" else "ExoPlayer"
 
     private fun decoderLabel(mode: DecoderMode): String = when (mode) {
-        DecoderMode.AUTO -> "自动"
-        DecoderMode.HARDWARE -> "硬件"
-        DecoderMode.SOFTWARE -> "软解"
-        DecoderMode.FFMPEG -> "软件"
+        DecoderMode.AUTO -> NuvioStrings.get(R.string.decoder_auto)
+        DecoderMode.HARDWARE -> NuvioStrings.get(R.string.decoder_hardware)
+        DecoderMode.SOFTWARE -> NuvioStrings.get(R.string.decoder_software)
+        DecoderMode.FFMPEG -> NuvioStrings.get(R.string.decoder_sw)
     }
 
     /** 播放态换源：先试本源下一条线路，本源线路用尽后再切下一个站源，与自动容错顺序一致。 */
@@ -1373,10 +1461,10 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
                 mVod.selectFlag(next)
             } else {
                 mVod.manualSwitchSource()
-                updateStatusBar("正在换源…")
+                updateStatusBar(NuvioStrings.get(R.string.detail_switching_source))
             }
         } else {
-            updateStatusBar("正在换源…")
+            updateStatusBar(NuvioStrings.get(R.string.detail_switching_source))
         }
         showControls()
     }
@@ -1401,7 +1489,7 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         val sourceFlag = flag?.source
         if (episode == null || sourceFlag == null) return
         playbackAllowed = true
-        updateStatusBar("正在准备播放…")
+        updateStatusBar(NuvioStrings.get(R.string.detail_preparing))
         previewLineName = null
         // controller.selectEpisode 始终基于 state 当前线路构造播放请求；面板预览线路与真实播放线路不同时，
         // 必须先切 controller 线路再选集，否则 playEpisode 会在当前线路找 playId，找不到就回退到第一集。
@@ -1543,7 +1631,7 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         // 表现为中止后播放器又弹出来、像没取消成功。stop 引发的 error 由 collapsing 吞掉。
         runCatching { player().stop() }
         runCatching { viewModel.cancelContent() }
-        // 明确反馈：状态栏显示"已取消播放"一小段时间，让第一下返回有可见结果，
+        // 明确反馈：状态栏显示NuvioStrings.get(R.string.detail_play_cancelled)一小段时间，让第一下返回有可见结果，
         // 用户不必因看不到反馈而再按第二下。保护期内两段式返回与重复返回都被屏蔽。
         updateStatusBar("已取消播放")
         abortGuardFlow.value = true
@@ -1726,20 +1814,21 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
 
     // ---------------- VodPlaybackHost：fallback / 搜索 / 提示 ----------------
     override fun onDetailFallbackScheduled() {
-        if (playbackAllowed) updateStatusBar("当前线路不可用，正在查找其他线路…")
+        if (playbackAllowed) updateStatusBar(NuvioStrings.get(R.string.detail_line_unavailable))
     }
     override fun onDetailFallbackCancelled() {}
     override fun onSearchStarted(keyword: String) {
         Log.i(TAG, "onSearchStarted keyword=$keyword")
-        if (playbackAllowed) updateStatusBar("正在搜索其他来源…")
+        if (playbackAllowed) updateStatusBar(NuvioStrings.get(R.string.detail_searching_sources))
     }
     override fun onSearchResult() {}
     override fun showDetailMessage(msg: String) {
-        if (playbackAllowed && msg.isNotBlank()) updateStatusBar(msg)
+        // 原版 detail msg 原封不动弹右上角，不再覆盖状态栏的「正在尝试其他线路或来源…」推进提示。
+        showNuvioToast(msg)
     }
     override fun showSwitchLine(flag: Flag) {
         val name = flag.show.ifBlank { flag.flag }
-        if (playbackAllowed) updateStatusBar(if (name.isBlank()) "正在切换线路…" else "正在切换线路：$name")
+        if (playbackAllowed) updateStatusBar(if (name.isBlank()) NuvioStrings.get(R.string.detail_switching_line) else NuvioStrings.get(R.string.detail_switching_line_named, name))
         // 记下目标线路并启动看门狗：原版紧接着 selectFlag→seamless 可能因历史集匹配不上静默 return，
         // 那样既不会回调 onPlaybackRequested 也不会出画面，状态栏就永久停在「正在切换线路」。
         clearSwitchWatch()
@@ -1773,8 +1862,8 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
     }
     override fun showSwitchSource(item: Vod) {
         // 与原版 VideoActivity 一致：显示目标源站名称，而不是候选片名。
-        val site = item.siteName.ifBlank { item.siteKey.ifBlank { "其他来源" } }
-        if (playbackAllowed) updateStatusBar("正在换源：$site")
+        val site = item.siteName.ifBlank { item.siteKey.ifBlank { NuvioStrings.get(R.string.detail_other_sources) } }
+        if (playbackAllowed) updateStatusBar(NuvioStrings.get(R.string.detail_switching_source_named, site))
     }
     // 边界提示：原版 controller 在无相邻集时回调这两个方法，照搬 VideoActivity 的 Notify 提示。
     // reversed（倒序播放）时 next/prev 方向相反，与原版一致做互换。
@@ -1795,7 +1884,7 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         if (keyword.isBlank()) return
         siteNameFlow.value = site.name.ifBlank { site.key }
         playbackAllowed = true
-        updateStatusBar("正在切换到${site.name.ifBlank { site.key }}…")
+        updateStatusBar(NuvioStrings.get(R.string.detail_switching_to, site.name.ifBlank { site.key }))
         manualSourceSearch = true
         mVod.search(keyword)
     }
@@ -1897,6 +1986,19 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
         }
     }
 
+    /** 原封不动把 spider/云盘、解码错误、detail 提示送到右上角，3 秒后自动消失。
+     *  不做同文本去重：连续线路报同一原因时也要逐条刷新，避免漏掉失败提示。 */
+    private fun showNuvioToast(text: String?, durationMs: Long = 3000L) {
+        if (text.isNullOrBlank()) return
+        App.post {
+            toastFlow.value = NuvioToastEvent(text, ++toastSeq, durationMs)
+            // updateStatusBar 会 bringToFront 状态栏，这里把提示层顶回最上层，避免被遮挡。
+            if (::playerBinding.isInitialized) {
+                playerBinding.nuvioRoot.findViewById<View>(com.fongmi.android.tv.R.id.nuvio_toast)?.bringToFront()
+            }
+        }
+    }
+
     companion object {
         private const val TAG = "NuvioDetail"
         private const val EXTRA_ID = "id"
@@ -1966,6 +2068,51 @@ class NuvioDetailActivity : PlaybackActivity(), VodPlaybackHost, SiteListener, C
                 vodPlayId = playId
             )
             start(context, media, fromStart)
+        }
+    }
+}
+
+/** 提示事件：seq 保证连续相同文本也能触发重组与重新计时；durationMs 控制停留时长。 */
+private data class NuvioToastEvent(val text: String, val seq: Long, val durationMs: Long = 3000L)
+
+/** 右上角不透明扁平提示条：三角形感叹号 + 原版提示原文，宽度自适应且不超过 360dp，顶部与状态栏齐平。 */
+@Composable
+private fun NuvioToastOverlay(toast: NuvioToastEvent?, onTimeout: () -> Unit) {
+    val shownText = remember { mutableStateOf("") }
+    if (toast != null) shownText.value = toast.text
+    LaunchedEffect(toast) {
+        if (toast == null) return@LaunchedEffect
+        delay(toast.durationMs)
+        onTimeout()
+    }
+    if (toast == null) return
+    Box(modifier = Modifier.fillMaxSize()) {
+        Row(
+            verticalAlignment = Alignment.Top,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 76.dp, end = 36.dp)
+                .widthIn(max = 360.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color(0xFF242424))
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Warning,
+                contentDescription = null,
+                tint = Color(0xFFFFC107),
+                modifier = Modifier.size(18.dp).padding(top = 1.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = shownText.value,
+                color = Color.White,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                softWrap = true,
+                maxLines = 8,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

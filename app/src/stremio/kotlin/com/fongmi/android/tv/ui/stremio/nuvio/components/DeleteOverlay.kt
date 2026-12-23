@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.stremio.nuvio.components
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,7 +29,7 @@ fun DeleteOverlay(modifier: Modifier = Modifier) {
     ) {
         Icon(
             imageVector = Icons.Default.Delete,
-            contentDescription = "删除",
+            contentDescription = NuvioStrings.get(R.string.delete),
             tint = Color.White,
             modifier = Modifier.size(40.dp)
         )

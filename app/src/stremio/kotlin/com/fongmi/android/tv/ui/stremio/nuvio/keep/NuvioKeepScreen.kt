@@ -2,6 +2,8 @@
 
 package com.fongmi.android.tv.ui.stremio.nuvio.keep
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -172,7 +174,7 @@ private fun NuvioKeepContent(
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = "我的收藏",
+                    text = NuvioStrings.get(R.string.keep_title),
                     color = NuvioTheme.colors.TextPrimary,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                 )
@@ -185,7 +187,7 @@ private fun NuvioKeepContent(
                         .focusable(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("暂无收藏", color = NuvioTheme.colors.TextSecondary, fontSize = 16.sp)
+                    Text(NuvioStrings.get(R.string.keep_empty), color = NuvioTheme.colors.TextSecondary, fontSize = 16.sp)
                 }
             } else {
                 LazyVerticalGrid(

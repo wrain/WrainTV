@@ -1,4 +1,7 @@
 package com.fongmi.android.tv.ui.activity
+import com.fongmi.android.tv.ui.stremio.nuvio.core.util.withAppLocale
+import com.fongmi.android.tv.ui.stremio.LocalePrefs
+import android.content.Context
 
 import android.os.Bundle
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -22,6 +25,7 @@ import com.fongmi.android.tv.bean.Vod
 import com.fongmi.android.tv.event.ServerEvent
 import com.fongmi.android.tv.ui.dialog.LocalConnectDialog
 import com.fongmi.android.tv.ui.stremio.AppearancePrefs
+import com.fongmi.android.tv.ui.stremio.FontPrefs
 import com.fongmi.android.tv.ui.stremio.StremioHomeScreen
 import com.fongmi.android.tv.ui.stremio.StremioImageLoader
 import com.fongmi.android.tv.ui.stremio.ThemePrefs
@@ -46,6 +50,15 @@ import org.greenrobot.eventbus.ThreadMode
  * - 点播/直播/搜索/收藏/连接/设置复用 FongMi 原页面。
  */
 class StremioHomeActivity : FragmentActivity() {
+
+    companion object {
+        /** 与原版 HomeActivity.instanceCount 同义：首页常驻期间阻止 releaseResources() 销毁站源配置与 Go/JS 运行时。 */
+        @Volatile
+        private var instanceCount = 0
+
+        @JvmStatic
+        fun isRunning(): Boolean = instanceCount > 0
+    }
 
     private lateinit var unifiedRepository: UnifiedMediaRepository
 
@@ -72,10 +85,16 @@ class StremioHomeActivity : FragmentActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        LocalePrefs.init(newBase)
+        super.attachBaseContext(newBase.withAppLocale())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // 系统级启动闪屏：与 Nuvio 一致，点击图标立即显示 logo，不再黑屏等待首帧。
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        instanceCount++
         // 主页常驻栈底，onCreate/onDestroy 注册：即使切到点播/设置页，网页服务搜索也能收到并拉起搜索页。
         EventBus.getDefault().register(this)
         StremioImageLoader.install()
@@ -86,6 +105,7 @@ class StremioHomeActivity : FragmentActivity() {
         // 主题偏好在组合发生前初始化：避免 NuvioTheme() 组合期间 ThemePrefs.init()
         // 写 themeState（磁盘值≠默认）触发首页重组，打断卡片焦点认领导致焦点落到站源 chip。
         ThemePrefs.init(this)
+        FontPrefs.init(this)
 
         setContent {
             var feed by remember { mutableStateOf<UnifiedFeed?>(null) }
@@ -278,6 +298,10 @@ class StremioHomeActivity : FragmentActivity() {
 
     override fun onDestroy() {
         EventBus.getDefault().unregister(this)
+        // 与原版 HomeActivity.onDestroy 对齐：首页真正退出时（配置变更除外）才释放全局资源。
+        if (--instanceCount == 0 && !isChangingConfigurations) {
+            HomeActivity.releaseResources()
+        }
         super.onDestroy()
     }
 }

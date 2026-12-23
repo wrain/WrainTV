@@ -3,12 +3,16 @@ package com.fongmi.android.tv.ui.stremio.nuvio.theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
+import com.fongmi.android.tv.ui.stremio.FontPrefs
 import com.fongmi.android.tv.ui.stremio.ThemePrefs
 import com.fongmi.android.tv.ui.stremio.nuvio.model.AppFont
 import com.fongmi.android.tv.ui.stremio.nuvio.model.AppTheme
@@ -57,17 +61,21 @@ val LocalNuvioFocusRingStyle = staticCompositionLocalOf {
 @Composable
 fun NuvioTheme(
     appTheme: AppTheme? = null,
-    appFont: AppFont = AppFont.INTER,
+    appFont: AppFont? = null,
+    fontScale: Float? = null,
     amoledMode: Boolean = false,
     amoledSurfacesMode: Boolean = false,
     settingsUiStyle: SettingsUiStyle = SettingsUiStyle.CLASSIC,
     customThemeColors: CustomThemeColors = CustomThemeColors.Default,
     content: @Composable () -> Unit
 ) {
-    // 未显式指定主题时读取全局主题偏好；init 幂等，切换主题会更新 themeState 触发全站重组。
+    // 未显式指定主题/字体时读取全局偏好；init 幂等，切换会更新可观察状态触发全站重组。
     ThemePrefs.init(LocalContext.current)
+    FontPrefs.init(LocalContext.current)
     val resolvedTheme = appTheme ?: ThemePrefs.current()
-    val palette = androidx.compose.runtime.remember(resolvedTheme, customThemeColors) {
+    val resolvedFont = appFont ?: FontPrefs.currentFont()
+    val resolvedScale = fontScale ?: FontPrefs.currentScale()
+    val palette = remember(resolvedTheme, customThemeColors) {
         ThemeColors.getColorPalette(resolvedTheme, customThemeColors)
     }
     val focusRingStyle = createFocusRingStyle(palette)
@@ -76,8 +84,13 @@ fun NuvioTheme(
         amoledMode = amoledMode,
         amoledSurfacesMode = amoledSurfacesMode
     )
-    val typography = buildNuvioTypography(getFontFamily(appFont))
+    val typography = buildNuvioTypography(getFontFamily(resolvedFont))
     val textStyles = buildNuvioTextStyles(typography)
+    // 一处覆盖 LocalDensity.fontScale：全站 .sp 字号与行高随用户档位等比缩放，不改各页面文字。
+    val baseDensity = LocalDensity.current
+    val scaledDensity = remember(baseDensity.density, resolvedScale) {
+        Density(baseDensity.density, fontScale = resolvedScale)
+    }
 
     val materialColorScheme = darkColorScheme(
         primary = colorScheme.Primary,
@@ -104,6 +117,7 @@ fun NuvioTheme(
     )
 
     CompositionLocalProvider(
+        LocalDensity provides scaledDensity,
         LocalNuvioColors provides colorScheme,
         LocalNuvioExtendedColors provides extendedColors,
         LocalNuvioTextStyles provides textStyles,

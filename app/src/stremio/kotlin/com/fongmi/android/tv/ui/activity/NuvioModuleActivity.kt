@@ -1,5 +1,8 @@
 package com.fongmi.android.tv.ui.activity
 
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
+import com.fongmi.android.tv.ui.stremio.nuvio.core.util.withAppLocale
+import com.fongmi.android.tv.ui.stremio.LocalePrefs
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -34,6 +37,11 @@ class NuvioModuleActivity : FragmentActivity() {
     }
 
     private lateinit var models: Array<ModuleViewModel>
+
+    override fun attachBaseContext(newBase: Context) {
+        LocalePrefs.init(newBase)
+        super.attachBaseContext(newBase.withAppLocale())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,7 +107,7 @@ class NuvioModuleActivity : FragmentActivity() {
                 statusIcon = statusIcon,
                 progress = progress
             )
-        } + listOf(SubSettingItem("check", "检查全部模块"))
+        } + listOf(SubSettingItem("check", NuvioStrings.get(R.string.module_check_all)))
 
         com.fongmi.android.tv.ui.stremio.nuvio.setting.NuvioSettingSubScreen(
             title = getString(com.fongmi.android.tv.R.string.setting_module),

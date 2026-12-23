@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.stremio
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -210,7 +212,7 @@ private fun HomeContent(
             onExitApp()
         } else {
             lastBackPress = now
-            Toast.makeText(context, "再按一次退出APP", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, NuvioStrings.get(R.string.home_exit_tip), Toast.LENGTH_SHORT).show()
         }
     }
     // 焦点在最左侧内容时，连续按两次左键展开侧栏（第一次提示）。
@@ -623,12 +625,12 @@ private fun HeroBanner(
             ) {
                 Text("WrainTV", style = MaterialTheme.typography.headlineLarge, color = NuvioTheme.colors.TextPrimary)
                 when {
-                    loading -> Text("正在加载订阅源推荐…", style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
+                    loading -> Text(NuvioStrings.get(R.string.home_loading_feed), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
                     error != null -> {
                         Text(error, style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
-                        FocusableAction(text = "重试", onClick = onRetry)
+                        FocusableAction(text = NuvioStrings.get(R.string.common_retry), onClick = onRetry)
                     }
-                    else -> Text("暂无推荐内容", style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
+                    else -> Text(NuvioStrings.get(R.string.home_no_recommend), style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
                 }
             }
         }
@@ -710,25 +712,25 @@ private fun SubscriptionLoadError(onRetry: () -> Unit, onSetting: () -> Unit, no
                 )
             }
             Text(
-                text = if (noSource) "尚未配置数据源" else "数据加载失败",
+                text = if (noSource) NuvioStrings.get(R.string.home_no_source) else NuvioStrings.get(R.string.home_load_failed),
                 style = MaterialTheme.typography.titleLarge,
                 color = NuvioTheme.colors.TextPrimary
             )
             Text(
-                text = if (noSource) "请前往 设置 → 数据源 添加订阅地址，然后返回首页" else "请检查网络连接或订阅源设置后重试",
+                text = if (noSource) NuvioStrings.get(R.string.home_no_source_hint) else NuvioStrings.get(R.string.home_load_failed_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = NuvioTheme.colors.TextSecondary,
                 textAlign = TextAlign.Center
             )
             if (noSource) {
                 FocusableAction(
-                    text = "去设置数据源",
+                    text = NuvioStrings.get(R.string.home_go_source),
                     onClick = onSetting,
                     focusRequester = primaryFocusRequester
                 )
             } else {
                 FocusableAction(
-                    text = "重新加载",
+                    text = NuvioStrings.get(R.string.common_reload),
                     onClick = onRetry,
                     focusRequester = primaryFocusRequester
                 )
@@ -838,7 +840,7 @@ private fun ContinueWatchingRow(onPlayHistory: (History) -> Unit) {
     if (histories.isEmpty()) return
 
     Column {
-        SectionTitle("继续观看")
+        SectionTitle(NuvioStrings.get(R.string.home_continue_watching))
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(start = ContentStartPadding, end = 32.dp, top = 6.dp, bottom = 6.dp)
@@ -936,10 +938,10 @@ private fun StartupPlaceholder(loading: Boolean, error: String?, onRetry: () -> 
             error != null -> {
                 Text(text = error, style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
                 Spacer(modifier = Modifier.height(NuvioTheme.spacing.sm))
-                FocusableAction(text = "重试", onClick = onRetry)
+                FocusableAction(text = NuvioStrings.get(R.string.common_retry), onClick = onRetry)
             }
             else -> Text(
-                text = "暂无推荐内容",
+                text = NuvioStrings.get(R.string.home_no_recommend),
                 style = MaterialTheme.typography.bodyMedium,
                 color = NuvioTheme.colors.TextSecondary
             )

@@ -546,7 +546,9 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     public static void releaseResources() {
-        if (isRunning() || PlaybackService.isRunning()) return;
+        // Nuvio 首页替换了原版 HomeActivity，需一并判断其存活状态，
+        // 否则每次退出详情页都会销毁 VodConfig 与 Go/JS Spider 运行时，导致二次进详情重新初始化。
+        if (isRunning() || StremioHomeActivity.isRunning() || PlaybackService.isRunning()) return;
         DLNARendererService.stop(App.get());
         LiveConfig.get().clear();
         VodConfig.get().destroy();

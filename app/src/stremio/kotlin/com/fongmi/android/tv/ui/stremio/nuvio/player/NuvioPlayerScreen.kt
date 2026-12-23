@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.stremio.nuvio.player
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -71,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -91,15 +94,15 @@ private val ActionButtonWidth = 88.dp
 private val SettingsBubbleWidth = 214.dp
 /** 设置面板项：面板渲染与焦点定位共用，保证索引一致（比例项用于二级气泡返回）。 */
 private val SETTINGS_ITEMS = listOf(
-    NuvioMoreAction.REPLAY to "重播",
-    NuvioMoreAction.REPEAT to "循环",
-    NuvioMoreAction.SCALE to "比例",
-    NuvioMoreAction.TRACK_AUDIO to "音轨",
-    NuvioMoreAction.TRACK_VIDEO to "视轨",
-    NuvioMoreAction.SPEED to "倍速",
-    NuvioMoreAction.DANMAKU to "弹幕设置",
-    NuvioMoreAction.DECODER to "解码",
-    NuvioMoreAction.PLAYER to "播放器"
+    NuvioMoreAction.REPLAY to NuvioStrings.get(R.string.player_replay),
+    NuvioMoreAction.REPEAT to NuvioStrings.get(R.string.player_loop),
+    NuvioMoreAction.SCALE to NuvioStrings.get(R.string.player_aspect),
+    NuvioMoreAction.TRACK_AUDIO to NuvioStrings.get(R.string.player_audio_track),
+    NuvioMoreAction.TRACK_VIDEO to NuvioStrings.get(R.string.player_video_track),
+    NuvioMoreAction.SPEED to NuvioStrings.get(R.string.player_speed),
+    NuvioMoreAction.DANMAKU to NuvioStrings.get(R.string.player_danmaku_setting),
+    NuvioMoreAction.DECODER to NuvioStrings.get(R.string.player_decoder),
+    NuvioMoreAction.PLAYER to NuvioStrings.get(R.string.player_player)
 )
 
 /** 二级气泡对应的设置行索引，用于把浮层小三角对齐到该行。 */
@@ -146,8 +149,8 @@ data class NuvioPlayerUiState(
     /** 当前正在播放的集名，用于选集面板高亮与初始焦点。 */
     val currentEpisode: String = "",
     /** 片头/片尾按钮文字：未设或自动时显示「片头」「片尾」，已设显示时间点。 */
-    val openingLabel: String = "片头",
-    val endingLabel: String = "片尾",
+    val openingLabel: String = NuvioStrings.get(R.string.player_intro),
+    val endingLabel: String = NuvioStrings.get(R.string.player_outro),
     /** 控制栏顶部媒体信息胶囊（编码/分辨率/帧率/动态范围/音频/封装/解码）。 */
     val mediaTags: List<MediaInfoTag> = emptyList(),
     /** 主栏弹幕开关：true 显示弹幕、false 隐藏。 */
@@ -164,11 +167,11 @@ enum class NuvioMoreAction {
     REPLAY, REFRESH, REPEAT, SCALE, PLAYER, DECODER, DANMAKU, TRACK_AUDIO, TRACK_VIDEO, SPEED
 }
 
-private val SCALE_OPTIONS = listOf("原始", "填充", "缩放")
+private fun scaleOptions(): List<String> = listOf(NuvioStrings.get(R.string.player_original), NuvioStrings.get(R.string.player_fill), NuvioStrings.get(R.string.player_fit))
 
 /** 二级选项面板：把 panel 名映射到选项与当前索引，统一给焦点/焦点定位逻辑取值。 */
 private fun NuvioPlayerUiState.secondaryOptions(panel: String): Pair<List<String>, Int> = when (panel) {
-    "SCALE" -> SCALE_OPTIONS to scaleIndex
+    "SCALE" -> scaleOptions() to scaleIndex
     "PLAYER" -> playerOptions to playerIndex
     "DECODER" -> decoderOptions to decoderIndex
     else -> emptyList<String>() to 0
@@ -308,6 +311,22 @@ fun NuvioPlayerOverlay(
                         )
                         Spacer(Modifier.width(5.dp))
                         Text(state.siteName, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+                    }
+                }
+                if (state.playingLine.isNotBlank()) {
+                    Spacer(Modifier.width(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .widthIn(max = 220.dp)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            state.playingLine, color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
                 // 媒体信息胶囊 + 系统时钟统一放到顶部信息条最右端。
@@ -640,7 +659,7 @@ private fun EpisodePanel(
         runCatching { focusRequesters.getOrNull(currentIndex)?.requestFocus() }
     }
     BubbleShell(width = 600.dp) {
-        Text("选集", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp))
+        Text(NuvioStrings.get(R.string.detail_episodes), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp))
         // 线路 Tab：多条线路时才显示；点击/OK 只切视图，不起播。
         if (state.lineNames.size > 1) {
             Row(
@@ -660,7 +679,7 @@ private fun EpisodePanel(
             }
         }
         if (state.episodes.isEmpty()) {
-            Text("暂无可用剧集", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp, modifier = Modifier.padding(12.dp))
+            Text(NuvioStrings.get(R.string.player_no_episodes), color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp, modifier = Modifier.padding(12.dp))
         } else {
             // 6 列给集名更宽的展示空间，配合 wrap 让长集名完整换行显示不被截断。
             val rows = (state.episodes.size + 5) / 6
@@ -913,7 +932,7 @@ private fun NuvioPlayActions(
     onExitScale: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val scaleFocus = remember { List(SCALE_OPTIONS.size) { FocusRequester() } }
+    val scaleFocus = remember { List(scaleOptions().size) { FocusRequester() } }
     val playerFocus = remember(state.playerOptions) { List(state.playerOptions.size) { FocusRequester() } }
     val decoderFocus = remember(state.decoderOptions) { List(state.decoderOptions.size) { FocusRequester() } }
     val settingsFocus = remember { List(SETTINGS_ITEMS.size) { FocusRequester() } }
@@ -1115,25 +1134,25 @@ private fun NuvioPlayActions(
             }
         }
     ) {
-        PlayActionButton(mainIcon(NuvioPlayerAction.PLAY_PAUSE, state.playing), if (state.playing) "暂停" else "播放",
+        PlayActionButton(mainIcon(NuvioPlayerAction.PLAY_PAUSE, state.playing), if (state.playing) NuvioStrings.get(R.string.common_pause) else NuvioStrings.get(R.string.common_play),
             { onAction(NuvioPlayerAction.PLAY_PAUSE) }, focusRequester = focusMap[NuvioPlayerAction.PLAY_PAUSE],
             active = activeAction == NuvioPlayerAction.PLAY_PAUSE,
             onFocused = { onFocusAction(NuvioPlayerAction.PLAY_PAUSE) })
-        PlayActionButton(Icons.Filled.SkipPrevious, "上一集", { onAction(NuvioPlayerAction.PREV) }, focusRequester = focusMap[NuvioPlayerAction.PREV],
+        PlayActionButton(Icons.Filled.SkipPrevious, NuvioStrings.get(R.string.player_prev_ep), { onAction(NuvioPlayerAction.PREV) }, focusRequester = focusMap[NuvioPlayerAction.PREV],
             active = activeAction == NuvioPlayerAction.PREV,
             onFocused = { onFocusAction(NuvioPlayerAction.PREV) })
-        PlayActionButton(Icons.Filled.SkipNext, "下一集", { onAction(NuvioPlayerAction.NEXT) }, focusRequester = focusMap[NuvioPlayerAction.NEXT],
+        PlayActionButton(Icons.Filled.SkipNext, NuvioStrings.get(R.string.player_next_ep), { onAction(NuvioPlayerAction.NEXT) }, focusRequester = focusMap[NuvioPlayerAction.NEXT],
             active = activeAction == NuvioPlayerAction.NEXT,
             onFocused = { onFocusAction(NuvioPlayerAction.NEXT) })
 
         // 刷新放在选集前面。
-        PlayActionButton(Icons.Filled.Refresh, "刷新", { onAction(NuvioPlayerAction.REFRESH) }, focusRequester = focusMap[NuvioPlayerAction.REFRESH],
+        PlayActionButton(Icons.Filled.Refresh, NuvioStrings.get(R.string.player_refresh), { onAction(NuvioPlayerAction.REFRESH) }, focusRequester = focusMap[NuvioPlayerAction.REFRESH],
             active = activeAction == NuvioPlayerAction.REFRESH,
             onFocused = { onFocusAction(NuvioPlayerAction.REFRESH) })
 
         // 选集按钮 + 上方气泡（居中锚定）
         Box {
-            PlayActionButton(Icons.Filled.GridView, "选集", { onAction(NuvioPlayerAction.EPISODE) }, focusRequester = focusMap[NuvioPlayerAction.EPISODE],
+            PlayActionButton(Icons.Filled.GridView, NuvioStrings.get(R.string.detail_episodes), { onAction(NuvioPlayerAction.EPISODE) }, focusRequester = focusMap[NuvioPlayerAction.EPISODE],
                 active = activeAction == NuvioPlayerAction.EPISODE,
                 onFocused = { onFocusAction(NuvioPlayerAction.EPISODE) })
             if (panel == "EPISODE") {
@@ -1157,14 +1176,14 @@ private fun NuvioPlayActions(
             }
         }
 
-        PlayActionButton(Icons.Filled.Public, "换源", { onAction(NuvioPlayerAction.SOURCE) }, focusRequester = focusMap[NuvioPlayerAction.SOURCE],
+        PlayActionButton(Icons.Filled.Public, NuvioStrings.get(R.string.player_switch_source), { onAction(NuvioPlayerAction.SOURCE) }, focusRequester = focusMap[NuvioPlayerAction.SOURCE],
             active = activeAction == NuvioPlayerAction.SOURCE,
             onFocused = { onFocusAction(NuvioPlayerAction.SOURCE) })
-        PlayActionButton(Icons.Filled.ClosedCaption, "字幕", { onAction(NuvioPlayerAction.TRACK_TEXT) }, focusRequester = focusMap[NuvioPlayerAction.TRACK_TEXT],
+        PlayActionButton(Icons.Filled.ClosedCaption, NuvioStrings.get(R.string.player_subtitle), { onAction(NuvioPlayerAction.TRACK_TEXT) }, focusRequester = focusMap[NuvioPlayerAction.TRACK_TEXT],
             active = activeAction == NuvioPlayerAction.TRACK_TEXT,
             onFocused = { onFocusAction(NuvioPlayerAction.TRACK_TEXT) })
         // 弹幕开关：点击切换弹幕显示/隐藏，仅用图标两态表达开关（开/关字幕框），按钮外观与其它按钮统一。
-        PlayActionButton(if (state.danmakuEnabled) DanmakuOnIcon else DanmakuOffIcon, "弹幕", { onAction(NuvioPlayerAction.DANMAKU_TOGGLE) },
+        PlayActionButton(if (state.danmakuEnabled) DanmakuOnIcon else DanmakuOffIcon, NuvioStrings.get(R.string.player_danmaku), { onAction(NuvioPlayerAction.DANMAKU_TOGGLE) },
             focusRequester = focusMap[NuvioPlayerAction.DANMAKU_TOGGLE],
             active = activeAction == NuvioPlayerAction.DANMAKU_TOGGLE,
             onFocused = { onFocusAction(NuvioPlayerAction.DANMAKU_TOGGLE) })
@@ -1184,7 +1203,7 @@ private fun NuvioPlayActions(
 
         // 设置按钮永远最右 + 上方气泡（右对齐锚定，小三角偏向按钮中心）
         Box {
-            PlayActionButton(Icons.Filled.Settings, "设置", { onAction(NuvioPlayerAction.SETTINGS) }, focusRequester = focusMap[NuvioPlayerAction.SETTINGS],
+            PlayActionButton(Icons.Filled.Settings, NuvioStrings.get(R.string.player_settings), { onAction(NuvioPlayerAction.SETTINGS) }, focusRequester = focusMap[NuvioPlayerAction.SETTINGS],
                 active = activeAction == NuvioPlayerAction.SETTINGS,
                 onFocused = { onFocusAction(NuvioPlayerAction.SETTINGS) })
             if (panel == "SETTINGS" || panel in setOf("SCALE", "PLAYER", "DECODER")) {

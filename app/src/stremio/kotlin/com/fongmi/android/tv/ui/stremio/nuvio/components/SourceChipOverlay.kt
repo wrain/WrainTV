@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.stremio.nuvio.components
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -164,7 +166,7 @@ fun SourceChipOverlay(
                 modifier = Modifier.size(16.dp)
             )
             Text(
-                text = siteName.ifBlank { "当前站源" },
+                text = siteName.ifBlank { NuvioStrings.get(R.string.source_current) },
                 style = MaterialTheme.typography.labelMedium,
                 color = contentColor,
                 maxLines = 1,
@@ -230,7 +232,7 @@ private fun SourcePickerDialog(
 
     NuvioDialog(
         onDismiss = onDismiss,
-        title = "选择站源",
+        title = NuvioStrings.get(R.string.source_select),
         width = 440.dp,
         suppressFirstKeyUp = true
     ) {
@@ -242,9 +244,9 @@ private fun SourcePickerDialog(
             ) {
                 Text(
                     text = when {
-                        loading -> "正在加载站源…"
-                        loadError != null -> "站源加载失败"
-                        else -> "暂无可用站源"
+                        loading -> NuvioStrings.get(R.string.source_loading)
+                        loadError != null -> NuvioStrings.get(R.string.source_load_failed)
+                        else -> NuvioStrings.get(R.string.source_none)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = NuvioTheme.colors.TextSecondary,
@@ -256,7 +258,7 @@ private fun SourcePickerDialog(
                         onClick = { requestReload() },
                         modifier = Modifier.focusRequester(reloadFocus)
                     ) {
-                        Text("重新加载")
+                        Text(NuvioStrings.get(R.string.common_reload))
                     }
                     LaunchedEffect(Unit) { reloadFocus.requestFocus() }
                 }
@@ -336,7 +338,7 @@ private fun SourcePickerDialog(
                         )
                         if (isCurrent) {
                             Text(
-                                text = "当前",
+                                text = NuvioStrings.get(R.string.common_current),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = accent
                             )

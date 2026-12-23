@@ -1,4 +1,9 @@
 package com.fongmi.android.tv.ui.activity
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
+import com.fongmi.android.tv.ui.stremio.nuvio.core.util.withAppLocale
+import com.fongmi.android.tv.ui.stremio.LocalePrefs
+import android.content.Context
 
 import android.os.Bundle
 import android.widget.Toast
@@ -62,6 +67,11 @@ class TmdbSettingsActivity : ComponentActivity() {
 
     private val repository = TmdbRepository()
 
+    override fun attachBaseContext(newBase: Context) {
+        LocalePrefs.init(newBase)
+        super.attachBaseContext(newBase.withAppLocale())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         TmdbPrefs.init(this)
@@ -77,7 +87,7 @@ class TmdbSettingsActivity : ComponentActivity() {
                 onSave = { config, appearance ->
                     TmdbPrefs.save(config)
                     AppearancePrefs.save(appearance)
-                    Toast.makeText(this, "已保存，返回首页自动刷新", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, NuvioStrings.get(R.string.tmdb_saved), Toast.LENGTH_SHORT).show()
                     finish()
                 },
                 onBack = { finish() }
@@ -108,7 +118,7 @@ private fun TmdbSettingsScreen(
     var heroFullscreen by remember { mutableStateOf(initialAppearance.heroFullscreen) }
     var posterCompact by remember { mutableStateOf(initialAppearance.posterCompact) }
     var focusScale by remember { mutableStateOf(initialAppearance.focusScale) }
-    var status by remember { mutableStateOf("填写 v3 Key（32位）或 Bearer Token（eyJ 开头）后测试") }
+    var status by remember { mutableStateOf(NuvioStrings.get(R.string.tmdb_key_hint)) }
     var testing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val firstButtonFocus = remember { FocusRequester() }
@@ -134,9 +144,9 @@ private fun TmdbSettingsScreen(
             .padding(horizontal = 48.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("外观", color = Color.White, fontSize = 28.sp)
+        Text(NuvioStrings.get(R.string.tmdb_appearance), color = Color.White, fontSize = 28.sp)
         Text(
-            "TMDB 密钥保存在本机；视觉开关返回首页立即生效",
+            NuvioStrings.get(R.string.tmdb_note),
             color = Color(0xFF999999), fontSize = 14.sp
         )
 
@@ -157,7 +167,7 @@ private fun TmdbSettingsScreen(
         OutlinedTextField(
             value = apiBase,
             onValueChange = { apiBase = it },
-            label = { Text("API 域名（默认 https://api.tmdb.org）") },
+            label = { Text(NuvioStrings.get(R.string.tmdb_api_hint)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             colors = fieldColors,
@@ -167,7 +177,7 @@ private fun TmdbSettingsScreen(
         OutlinedTextField(
             value = imageBase,
             onValueChange = { imageBase = it },
-            label = { Text("图片域名（默认 https://image.tmdb.org/t/p）") },
+            label = { Text(NuvioStrings.get(R.string.tmdb_image_hint)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             colors = fieldColors,
@@ -177,41 +187,41 @@ private fun TmdbSettingsScreen(
         OutlinedTextField(
             value = proxy,
             onValueChange = { proxy = it },
-            label = { Text("图片代理（可选，留空直连）") },
+            label = { Text(NuvioStrings.get(R.string.tmdb_proxy_hint)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             colors = fieldColors,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
         )
 
-        Text(status, color = if (status.startsWith("连接成功")) Color(0xFF4CAF50) else Color(0xFFBBBBBB), fontSize = 14.sp)
+        Text(status, color = if (status.startsWith(NuvioStrings.get(R.string.tmdb_connected))) Color(0xFF4CAF50) else Color(0xFFBBBBBB), fontSize = 14.sp)
 
         Spacer(Modifier.height(4.dp))
-        Text("视觉", color = Color.White, fontSize = 20.sp)
-        AppearanceToggle("全屏 Hero 背景", heroFullscreen) { heroFullscreen = it }
-        AppearanceToggle("紧凑海报", posterCompact) { posterCompact = it }
-        AppearanceToggle("焦点缩放动画", focusScale) { focusScale = it }
+        Text(NuvioStrings.get(R.string.tmdb_visual), color = Color.White, fontSize = 20.sp)
+        AppearanceToggle(NuvioStrings.get(R.string.tmdb_hero_bg), heroFullscreen) { heroFullscreen = it }
+        AppearanceToggle(NuvioStrings.get(R.string.tmdb_posters), posterCompact) { posterCompact = it }
+        AppearanceToggle(NuvioStrings.get(R.string.tmdb_focus_scale), focusScale) { focusScale = it }
 
         Spacer(Modifier.height(8.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             TvButton(
                 focusRequester = firstButtonFocus,
-                text = if (testing) "测试中…" else "测试连接",
+                text = if (testing) NuvioStrings.get(R.string.tmdb_testing) else NuvioStrings.get(R.string.tmdb_test),
                 icon = Icons.Default.Refresh,
                 enabled = !testing,
                 onClick = {
                     testing = true
-                    status = "正在测试…"
+                    status = NuvioStrings.get(R.string.tmdb_test_in_progress)
                     scope.launch {
                         val err = repository.testConnection(apiKey, apiBase, imageBase)
-                        status = if (err == null) "连接成功，可以保存" else err
+                        status = if (err == null) NuvioStrings.get(R.string.tmdb_test_ok) else err
                         testing = false
                     }
                 }
             )
             TvButton(
-                text = "保存并返回",
+                text = NuvioStrings.get(R.string.tmdb_save_return),
                 icon = Icons.Default.Check,
                 enabled = true,
                 onClick = {
@@ -226,7 +236,7 @@ private fun TmdbSettingsScreen(
                     )
                 }
             )
-            TvButton(text = "返回", icon = null, enabled = true, onClick = onBack)
+            TvButton(text = NuvioStrings.get(R.string.common_back), icon = null, enabled = true, onClick = onBack)
         }
     }
 }

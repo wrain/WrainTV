@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.stremio.nuvio.components
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +25,7 @@ import java.util.Locale
 fun buildCardInfoText(remark: String?, rating: Float?): String? {
     val parts = buildList {
         remark?.trim()?.takeIf { it.isNotBlank() }?.let { add(it) }
-        rating?.takeIf { it > 0f }?.let { add(String.format(Locale.US, "%.1f", it) + "分") }
+        rating?.takeIf { it > 0f }?.let { add(String.format(Locale.US, "%.1f", it) + NuvioStrings.get(R.string.common_score)) }
     }
     return parts.joinToString(" · ").takeIf { it.isNotBlank() }
 }

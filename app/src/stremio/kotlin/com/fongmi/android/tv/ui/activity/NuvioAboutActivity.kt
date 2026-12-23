@@ -2,6 +2,9 @@
 
 package com.fongmi.android.tv.ui.activity
 
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
+import com.fongmi.android.tv.ui.stremio.nuvio.core.util.withAppLocale
+import com.fongmi.android.tv.ui.stremio.LocalePrefs
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -71,6 +74,11 @@ class NuvioAboutActivity : FragmentActivity() {
         fun start(context: Context) {
             context.startActivity(Intent(context, NuvioAboutActivity::class.java))
         }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        LocalePrefs.init(newBase)
+        super.attachBaseContext(newBase.withAppLocale())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -164,13 +172,13 @@ private fun NuvioAboutScreen(
                     modifier = Modifier.size(width = 260.dp, height = 96.dp)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("关于 WrainTV", color = NuvioTheme.colors.TextPrimary, fontSize = 24.sp)
+                    Text(NuvioStrings.get(R.string.ui_about_title), color = NuvioTheme.colors.TextPrimary, fontSize = 24.sp)
                     Text(
-                        "一款为 Android TV 打造的开源播放客户端，界面清爽、专注观影。",
+                        NuvioStrings.get(R.string.about_desc),
                         color = NuvioTheme.colors.TextSecondary, fontSize = 15.sp
                     )
                     Text(
-                        "项目地址：github.com/wrain/WrainTV",
+                        NuvioStrings.get(R.string.about_project),
                         color = NuvioTheme.colors.TextSecondary, fontSize = 13.sp
                     )
                 }
@@ -181,11 +189,11 @@ private fun NuvioAboutScreen(
                         focusRequester = updateFocus,
                         modifier = Modifier.weight(1f)
                     )
-                    AboutCard("包名", packageName, Modifier.weight(1f))
+                    AboutCard(NuvioStrings.get(R.string.about_package), packageName, Modifier.weight(1f))
                 }
-                AboutBlock("上游与致谢") {
+                AboutBlock(NuvioStrings.get(R.string.about_credits)) {
                     Text(
-                        "基于 FongMi/TV 二开，UI 风格参考 Nuvio，爬虫生态来自 CatVodSpider。",
+                        NuvioStrings.get(R.string.about_credit_text),
                         color = NuvioTheme.colors.TextSecondary, fontSize = 14.sp
                     )
                     Text(
@@ -193,9 +201,9 @@ private fun NuvioAboutScreen(
                         color = NuvioTheme.colors.TextSecondary, fontSize = 13.sp, lineHeight = 22.sp
                     )
                 }
-                AboutBlock("开源与版权") {
+                AboutBlock(NuvioStrings.get(R.string.about_license)) {
                     Text(
-                        "本项目遵循 GNU GPL v3 开源协议。WrainTV 仅为播放器，不提供任何影视资源。",
+                        NuvioStrings.get(R.string.about_license_text),
                         color = NuvioTheme.colors.TextSecondary, fontSize = 14.sp
                     )
                 }
@@ -236,7 +244,7 @@ private fun RowScope.VersionCard(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text("版本", color = NuvioTheme.colors.TextSecondary, fontSize = 12.sp)
+            Text(NuvioStrings.get(R.string.ui_about_version), color = NuvioTheme.colors.TextSecondary, fontSize = 12.sp)
             Text(version, color = NuvioTheme.colors.TextPrimary, fontSize = 17.sp)
         }
         var updateFocused by remember { mutableStateOf(false) }
@@ -268,7 +276,7 @@ private fun RowScope.VersionCard(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                "检查更新",
+                NuvioStrings.get(R.string.about_check_update),
                 color = if (updateFocused) Color.White else NuvioTheme.colors.TextPrimary,
                 fontSize = 13.sp
             )

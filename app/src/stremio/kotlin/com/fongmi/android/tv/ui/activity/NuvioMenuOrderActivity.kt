@@ -2,6 +2,10 @@
 
 package com.fongmi.android.tv.ui.activity
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
+import com.fongmi.android.tv.ui.stremio.nuvio.core.util.withAppLocale
+import com.fongmi.android.tv.ui.stremio.LocalePrefs
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -55,7 +59,7 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import com.fongmi.android.tv.ui.stremio.NavOrderPrefs
 import com.fongmi.android.tv.ui.stremio.nuvio.NuvioNav
-import com.fongmi.android.tv.ui.stremio.nuvio.components.AppNavItems
+import com.fongmi.android.tv.ui.stremio.nuvio.components.appNavItems
 import com.fongmi.android.tv.ui.stremio.nuvio.components.ModernSidebar
 import com.fongmi.android.tv.ui.stremio.nuvio.components.rememberAppNavItems
 import com.fongmi.android.tv.ui.stremio.nuvio.theme.NuvioTheme
@@ -68,6 +72,11 @@ class NuvioMenuOrderActivity : FragmentActivity() {
         fun start(context: Context) {
             context.startActivity(Intent(context, NuvioMenuOrderActivity::class.java))
         }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        LocalePrefs.init(newBase)
+        super.attachBaseContext(newBase.withAppLocale())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,7 +104,7 @@ private fun NuvioMenuOrderScreen(onNavigate: (String) -> Unit, onBack: () -> Uni
         val hiddenKey = NavOrderPrefs.hiddenState.value
         val order = orderKey.split(",").filter { it.isNotEmpty() }
         val hidden = hiddenKey.split(",").filter { it.isNotEmpty() }.toSet()
-        val byRoute = remember { AppNavItems.associateBy { it.route } }
+        val byRoute = remember { appNavItems().associateBy { it.route } }
         val itemRequesters = remember { mutableMapOf<String, FocusRequester>() }
         var pendingFocus by remember { mutableStateOf<String?>(null) }
 
@@ -140,9 +149,9 @@ private fun NuvioMenuOrderScreen(onNavigate: (String) -> Unit, onBack: () -> Uni
                     .padding(horizontal = 40.dp, vertical = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text("菜单管理", color = NuvioTheme.colors.TextPrimary, fontSize = 24.sp)
+                Text(NuvioStrings.get(R.string.menu_manage), color = NuvioTheme.colors.TextPrimary, fontSize = 24.sp)
                 Text(
-                    "上下键选择 · 左右键调整顺序 · OK 键显示/隐藏 · 返回自动保存 · 首页与设置固定",
+                    NuvioStrings.get(R.string.menu_help),
                     color = NuvioTheme.colors.TextSecondary, fontSize = 14.sp
                 )
 
@@ -253,15 +262,15 @@ private fun OrderRow(
         if (locked || alwaysVisible) {
             Icon(
                 imageVector = Icons.Default.Lock,
-                contentDescription = "固定不可改",
+                contentDescription = NuvioStrings.get(R.string.menu_pinned),
                 tint = if (focused) Color.White else NuvioTheme.colors.TextSecondary,
                 modifier = Modifier.size(16.dp)
             )
             Spacer(Modifier.width(10.dp))
-            Text("固定", color = if (focused) Color.White else NuvioTheme.colors.TextSecondary, fontSize = 12.sp)
+            Text(NuvioStrings.get(R.string.common_fixed), color = if (focused) Color.White else NuvioTheme.colors.TextSecondary, fontSize = 12.sp)
         } else {
             Text(
-                text = if (hidden) "○ 已隐藏   ← →" else "● 显示中   ← →",
+                text = if (hidden) NuvioStrings.get(R.string.menu_hidden) else NuvioStrings.get(R.string.menu_visible),
                 color = when {
                     focused -> Color.White
                     hidden -> NuvioTheme.colors.TextSecondary.copy(alpha = 0.5f)
@@ -302,7 +311,7 @@ private fun ResetButton(focusRequester: FocusRequester, onReset: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            "恢复默认",
+            NuvioStrings.get(R.string.menu_reset),
             color = if (focused) Color.White else NuvioTheme.colors.TextPrimary,
             fontSize = 15.sp
         )

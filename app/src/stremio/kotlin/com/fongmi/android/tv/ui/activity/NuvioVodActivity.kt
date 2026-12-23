@@ -1,4 +1,9 @@
 package com.fongmi.android.tv.ui.activity
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
+import com.fongmi.android.tv.ui.stremio.nuvio.core.util.withAppLocale
+import com.fongmi.android.tv.ui.stremio.LocalePrefs
+import android.content.Context
 
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -36,6 +41,11 @@ class NuvioVodActivity : FragmentActivity() {
 
     private lateinit var repository: UnifiedMediaRepository
 
+    override fun attachBaseContext(newBase: Context) {
+        LocalePrefs.init(newBase)
+        super.attachBaseContext(newBase.withAppLocale())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 保证 coil3 全局 imageLoader（含订阅源 @Referer/@UA 解析）已安装。
@@ -64,7 +74,7 @@ class NuvioVodActivity : FragmentActivity() {
             LaunchedEffect(Unit) {
                 val meta = repository.loadCatalogMeta()
                 catalog = meta
-                error = if (meta.categories.isEmpty()) "订阅源分类暂时不可用，请稍后重试" else null
+                error = if (meta.categories.isEmpty()) NuvioStrings.get(R.string.vod_category_unavailable) else null
                 loading = false
             }
 

@@ -2,6 +2,8 @@
 
 package com.fongmi.android.tv.ui.stremio.nuvio.history
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -162,7 +164,7 @@ private fun NuvioHistoryContent(
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = "观看历史",
+                    text = NuvioStrings.get(R.string.history_title),
                     color = NuvioTheme.colors.TextPrimary,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                 )
@@ -175,7 +177,7 @@ private fun NuvioHistoryContent(
                         .focusable(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("暂无观看记录", color = NuvioTheme.colors.TextSecondary, fontSize = 16.sp)
+                    Text(NuvioStrings.get(R.string.history_empty), color = NuvioTheme.colors.TextSecondary, fontSize = 16.sp)
                 }
             } else {
                 LazyVerticalGrid(

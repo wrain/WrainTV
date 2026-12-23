@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.stremio.nuvio.components
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import android.content.Context
 import android.os.SystemClock
 import android.widget.Toast
@@ -30,7 +32,7 @@ class SidebarLeftEdgeExpander(private val context: Context, private val onExpand
             onExpand()
         } else {
             lastLeftPress = now
-            Toast.makeText(context, "再按一次展开菜单", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, NuvioStrings.get(R.string.sidebar_expand_tip), Toast.LENGTH_SHORT).show()
         }
     }
 }

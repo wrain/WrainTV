@@ -2,6 +2,10 @@
 
 package com.fongmi.android.tv.ui.activity
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
+import com.fongmi.android.tv.ui.stremio.nuvio.core.util.withAppLocale
+import com.fongmi.android.tv.ui.stremio.LocalePrefs
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -62,10 +66,10 @@ class NuvioLogoSettingActivity : FragmentActivity() {
 
     companion object {
         private val BOTTOM_SIZES = listOf(
-            BottomSize("小", 160, 80),
-            BottomSize("标准", 180, 90),
-            BottomSize("大", 200, 100),
-            BottomSize("特大", 220, 110)
+            BottomSize(NuvioStrings.get(R.string.common_small), 160, 80),
+            BottomSize(NuvioStrings.get(R.string.common_preset), 180, 90),
+            BottomSize(NuvioStrings.get(R.string.common_large), 200, 100),
+            BottomSize(NuvioStrings.get(R.string.common_xlarge), 220, 110)
         )
         private val PADDINGS = listOf(0, 4, 8, 12, 16, 20)
         private val PRELOAD_LIMITS = listOf(0, 12, 24, 48, 80)
@@ -79,6 +83,11 @@ class NuvioLogoSettingActivity : FragmentActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        LocalePrefs.init(newBase)
+        super.attachBaseContext(newBase.withAppLocale())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         LiveLogoPrefs.init(this)
@@ -90,34 +99,34 @@ class NuvioLogoSettingActivity : FragmentActivity() {
             val items = listOf(
                 SubSettingItem(
                     key = "externalConfig",
-                    label = "外部配置 live_logo_config.json 生效中",
-                    value = "删除 ›",
+                    label = NuvioStrings.get(R.string.logo_external_active),
+                    value = NuvioStrings.get(R.string.logo_delete_external),
                     visible = external
                 ),
-                SubSettingItem("enabled", "启用台标", sectionHeader = "基础", switch = cfg.enabled),
-                SubSettingItem("persistLocal", "本地持久化", switch = cfg.persistLocal),
-                SubSettingItem("sources", "探测源模板", value = "${cfg.sources.size} 个源 ›"),
+                SubSettingItem("enabled", NuvioStrings.get(R.string.logo_enable), sectionHeader = NuvioStrings.get(R.string.logo_basic), switch = cfg.enabled),
+                SubSettingItem("persistLocal", NuvioStrings.get(R.string.logo_local_persist), switch = cfg.persistLocal),
+                SubSettingItem("sources", NuvioStrings.get(R.string.logo_probe_templates), value = NuvioStrings.get(R.string.logo_source_count, cfg.sources.size)),
                 SubSettingItem(
-                    "bottomLogoSize", "底部台标大小", sectionHeader = "显示",
+                    "bottomLogoSize", NuvioStrings.get(R.string.logo_bottom_size), sectionHeader = NuvioStrings.get(R.string.common_on),
                     value = "${size.label} ${cfg.bottomLogoWidthDp}×${cfg.bottomLogoHeightDp} dp"
                 ),
-                SubSettingItem("bottomLogoPaddingDp", "底部四周留白", value = "${cfg.bottomLogoPaddingDp} dp"),
-                SubSettingItem("preloadLimit", "预加载数量", sectionHeader = "缓存与预加载", value = "${cfg.preloadLimit}"),
-                SubSettingItem("cacheMaxEntries", "本地缓存上限", value = "${cfg.cacheMaxEntries} 个"),
-                SubSettingItem("hitTtlDays", "命中有效期", value = "${cfg.hitTtlDays} 天"),
-                SubSettingItem("missTtlDays", "未命中有效期", value = "${cfg.missTtlDays} 天"),
+                SubSettingItem("bottomLogoPaddingDp", NuvioStrings.get(R.string.logo_bottom_padding), value = "${cfg.bottomLogoPaddingDp} dp"),
+                SubSettingItem("preloadLimit", NuvioStrings.get(R.string.logo_preload_count), sectionHeader = NuvioStrings.get(R.string.logo_cache_preload), value = "${cfg.preloadLimit}"),
+                SubSettingItem("cacheMaxEntries", NuvioStrings.get(R.string.logo_cache_max), value = NuvioStrings.get(R.string.logo_entries, cfg.cacheMaxEntries)),
+                SubSettingItem("hitTtlDays", NuvioStrings.get(R.string.logo_hit_ttl), value = NuvioStrings.get(R.string.logo_days, cfg.hitTtlDays)),
+                SubSettingItem("missTtlDays", NuvioStrings.get(R.string.logo_miss_ttl), value = NuvioStrings.get(R.string.logo_days, cfg.missTtlDays)),
                 SubSettingItem(
-                    "clearOnlineCache", "清空在线探测缓存",
-                    description = "保留本地 PNG", suffix = "›", sectionHeader = "维护"
+                    "clearOnlineCache", NuvioStrings.get(R.string.logo_clear_cache),
+                    description = NuvioStrings.get(R.string.logo_keep_png), suffix = "›", sectionHeader = NuvioStrings.get(R.string.logo_maintenance)
                 ),
                 SubSettingItem(
-                    "deleteLocalLogos", "删除全部本地台标 PNG",
-                    description = "需二次确认", suffix = "›"
+                    "deleteLocalLogos", NuvioStrings.get(R.string.logo_delete_all_png),
+                    description = NuvioStrings.get(R.string.logo_confirm_needed), suffix = "›"
                 ),
-                SubSettingItem("reset", "恢复默认配置")
+                SubSettingItem("reset", NuvioStrings.get(R.string.logo_reset_default))
             )
             NuvioSettingSubScreen(
-                title = "直播台标设置",
+                title = NuvioStrings.get(R.string.set_live_logo),
                 items = items,
                 onItemClick = { handle(it) },
                 onNavigate = { NuvioSettingNav.handle(this@NuvioLogoSettingActivity, it) },
@@ -139,7 +148,7 @@ class NuvioLogoSettingActivity : FragmentActivity() {
                     onConfirm = {
                         confirmDelete = false
                         LiveLogoResolver.clearCache()
-                        Notify.show("已删除全部本地台标 PNG")
+                        Notify.show(NuvioStrings.get(R.string.logo_deleted_png))
                         tick++
                     },
                     onCancel = { confirmDelete = false }
@@ -154,13 +163,13 @@ class NuvioLogoSettingActivity : FragmentActivity() {
             "externalConfig" -> {
                 if (LiveLogoPrefs.deleteExternalConfig()) {
                     LiveLogoResolver.reloadConfig()
-                    Notify.show("已删除外部配置，页内设置已生效")
+                    Notify.show(NuvioStrings.get(R.string.logo_deleted_external))
                     tick++
-                } else Notify.show("删除外部配置失败")
+                } else Notify.show(NuvioStrings.get(R.string.logo_delete_external_failed))
             }
             "enabled" -> update { it.copy(enabled = !it.enabled) }
             "persistLocal" -> update { it.copy(persistLocal = !it.persistLocal) }
-            "sources" -> if (LiveLogoPrefs.hasExternalConfig()) Notify.show("请先删除外部配置文件") else showSourcesDialog = true
+            "sources" -> if (LiveLogoPrefs.hasExternalConfig()) Notify.show(NuvioStrings.get(R.string.logo_remove_external_first)) else showSourcesDialog = true
             "bottomLogoSize" -> {
                 val size = bottomSizeOf(cfg.bottomLogoWidthDp, cfg.bottomLogoHeightDp)
                 val next = BOTTOM_SIZES[(BOTTOM_SIZES.indexOf(size) + 1) % BOTTOM_SIZES.size]
@@ -173,7 +182,7 @@ class NuvioLogoSettingActivity : FragmentActivity() {
             "missTtlDays" -> update { it.copy(missTtlDays = nextOf(MISS_TTLS, cfg.missTtlDays)) }
             "clearOnlineCache" -> {
                 LiveLogoResolver.clearOnlineCache()
-                Notify.show("已清空在线探测缓存，本地台标已保留")
+                Notify.show(NuvioStrings.get(R.string.logo_cache_cleared))
                 tick++
             }
             "deleteLocalLogos" -> confirmDelete = true
@@ -182,7 +191,7 @@ class NuvioLogoSettingActivity : FragmentActivity() {
                 LiveLogoPrefs.deleteExternalConfig()
                 LiveLogoPrefs.save(LiveLogoPrefs.Config())
                 LiveLogoResolver.reloadConfig(before)
-                Notify.show("已恢复默认台标设置")
+                Notify.show(NuvioStrings.get(R.string.logo_reset_done))
                 tick++
             }
         }
@@ -190,7 +199,7 @@ class NuvioLogoSettingActivity : FragmentActivity() {
 
     private fun update(transform: (LiveLogoPrefs.Config) -> LiveLogoPrefs.Config) {
         if (LiveLogoPrefs.hasExternalConfig()) {
-            Notify.show("外部配置文件生效中，请先删除")
+            Notify.show(NuvioStrings.get(R.string.logo_external_edit_blocked))
             return
         }
         val before = LiveLogoPrefs.current()
@@ -234,7 +243,7 @@ class NuvioLogoSettingActivity : FragmentActivity() {
                         .padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text("探测源模板", color = NuvioTheme.colors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                    Text(NuvioStrings.get(R.string.logo_probe_templates), color = NuvioTheme.colors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                     androidx.compose.material3.OutlinedTextField(
                         value = text,
                         onValueChange = { text = it },
@@ -264,16 +273,16 @@ class NuvioLogoSettingActivity : FragmentActivity() {
                         )
                     )
                     Text(
-                        "每行一个模板，支持 {name} / {raw} / {pinyin}；默认不配置在线源，可点「常用源」填入",
+                        NuvioStrings.get(R.string.logo_template_hint),
                         color = NuvioTheme.colors.TextSecondary,
                         fontSize = 13.sp
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        DialogButton("清空", onClick = { text = "" })
-                        DialogButton("常用源", onClick = { text = LiveLogoPrefs.SUGGESTED_SOURCES.joinToString("\n") })
-                        DialogButton("取消", onClick = onCancel)
+                        DialogButton(NuvioStrings.get(R.string.logo_clear), onClick = { text = "" })
+                        DialogButton(NuvioStrings.get(R.string.logo_common_sources), onClick = { text = LiveLogoPrefs.SUGGESTED_SOURCES.joinToString("\n") })
+                        DialogButton(NuvioStrings.get(R.string.common_cancel), onClick = onCancel)
                         DialogButton(
-                            label = "确定",
+                            label = NuvioStrings.get(R.string.common_ok),
                             focusRequester = confirmFocus,
                             onClick = {
                                 val lines = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
@@ -320,15 +329,15 @@ class NuvioLogoSettingActivity : FragmentActivity() {
                         .padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text("删除全部本地台标 PNG？", color = NuvioTheme.colors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                    Text(NuvioStrings.get(R.string.logo_delete_all_title), color = NuvioTheme.colors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                     Text(
-                        "将删除所有已落盘的台标图片与在线探测记录，下次进入直播页需重新联网探测并下载。",
+                        NuvioStrings.get(R.string.logo_delete_all_desc),
                         color = NuvioTheme.colors.TextSecondary,
                         fontSize = 14.sp
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DialogButton("取消", focusRequester = cancelFocus, onClick = onCancel)
-                        DialogButton("确认删除", onClick = onConfirm)
+                        DialogButton(NuvioStrings.get(R.string.common_cancel), focusRequester = cancelFocus, onClick = onCancel)
+                        DialogButton(NuvioStrings.get(R.string.logo_delete_confirm), onClick = onConfirm)
                     }
                 }
             }

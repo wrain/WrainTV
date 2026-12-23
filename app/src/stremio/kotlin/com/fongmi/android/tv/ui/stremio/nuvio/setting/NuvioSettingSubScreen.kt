@@ -2,6 +2,8 @@
 
 package com.fongmi.android.tv.ui.stremio.nuvio.setting
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -231,7 +233,7 @@ private fun SubSettingRow(
                     text = item.description,
                     color = NuvioTheme.colors.TextSecondary,
                     fontSize = 12.sp,
-                    maxLines = 1,
+                    maxLines = 2,
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }
@@ -407,12 +409,12 @@ private fun ThemeColorStrip(
                 }
                 Text(
                     text = when (theme) {
-                        AppTheme.ARCTIC_BLUE -> "冰蓝"
-                        AppTheme.GOLD -> "鎏金"
-                        AppTheme.JADE -> "翡翠"
-                        AppTheme.GRAPHITE -> "石墨"
-                        AppTheme.OCEAN -> "海蓝"
-                        AppTheme.WHITE -> "简约白"
+                        AppTheme.ARCTIC_BLUE -> NuvioStrings.get(R.string.theme_arctic_blue)
+                        AppTheme.GOLD -> NuvioStrings.get(R.string.theme_gold)
+                        AppTheme.JADE -> NuvioStrings.get(R.string.theme_jade)
+                        AppTheme.GRAPHITE -> NuvioStrings.get(R.string.theme_graphite)
+                        AppTheme.OCEAN -> NuvioStrings.get(R.string.theme_ocean)
+                        AppTheme.WHITE -> NuvioStrings.get(R.string.theme_white)
                         else -> theme.displayName
                     },
                     color = if (focused || isSelected) Color.White else NuvioTheme.colors.TextSecondary,

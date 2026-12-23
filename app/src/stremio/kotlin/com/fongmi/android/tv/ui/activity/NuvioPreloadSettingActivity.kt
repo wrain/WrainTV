@@ -1,5 +1,8 @@
 package com.fongmi.android.tv.ui.activity
 
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
+import com.fongmi.android.tv.ui.stremio.nuvio.core.util.withAppLocale
+import com.fongmi.android.tv.ui.stremio.LocalePrefs
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -68,6 +71,11 @@ class NuvioPreloadSettingActivity : FragmentActivity() {
     }
 
     private var tick by mutableIntStateOf(0)
+
+    override fun attachBaseContext(newBase: Context) {
+        LocalePrefs.init(newBase)
+        super.attachBaseContext(newBase.withAppLocale())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -175,10 +183,10 @@ class NuvioPreloadSettingActivity : FragmentActivity() {
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(vertical = 10.dp)
                     )
-                    Text(text = "左右键调节", color = NuvioTheme.colors.TextSecondary, fontSize = 13.sp)
+                    Text(text = NuvioStrings.get(R.string.preload_left_right), color = NuvioTheme.colors.TextSecondary, fontSize = 13.sp)
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DialogButton(label = "取消", onClick = onCancel)
-                        DialogButton(label = "确定", onClick = { onConfirm(values[selected]) })
+                        DialogButton(label = NuvioStrings.get(R.string.common_cancel), onClick = onCancel)
+                        DialogButton(label = NuvioStrings.get(R.string.common_ok), onClick = { onConfirm(values[selected]) })
                     }
                 }
             }

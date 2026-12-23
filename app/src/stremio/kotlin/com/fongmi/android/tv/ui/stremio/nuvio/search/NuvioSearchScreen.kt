@@ -2,6 +2,7 @@
 
 package com.fongmi.android.tv.ui.stremio.nuvio.search
 
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.BackHandler
@@ -391,7 +392,7 @@ private fun NuvioSearchContent(
                 ) {
                     if (history.isNotEmpty()) {
                         WordSection(
-                            title = "搜索历史",
+                            title = NuvioStrings.get(R.string.search_history),
                             words = history,
                             state = historyState,
                             onClick = {
@@ -406,7 +407,7 @@ private fun NuvioSearchContent(
                         Spacer(Modifier.height(22.dp))
                     }
                     WordSection(
-                        title = if (field.text.trim().isEmpty()) "热门搜索" else "搜索建议",
+                        title = if (field.text.trim().isEmpty()) NuvioStrings.get(R.string.search_hot) else NuvioStrings.get(R.string.search_suggest),
                         words = suggestionWords,
                         state = suggestionState,
                         onClick = {
@@ -476,7 +477,7 @@ private fun MicButton(
     ) {
         Image(
             painter = painterResource(R.drawable.ic_search_mic),
-            contentDescription = "语音搜索",
+            contentDescription = NuvioStrings.get(R.string.search_voice),
             colorFilter = ColorFilter.tint(if (focused) Color.White else NuvioTheme.colors.TextSecondary),
             modifier = Modifier.size(24.dp)
         )
@@ -525,7 +526,7 @@ private fun SearchBox(
         contentAlignment = Alignment.CenterStart
     ) {
         if (value.text.isEmpty()) {
-            Text("请输入关键词…", color = NuvioTheme.colors.TextTertiary, fontSize = 22.sp)
+            Text(NuvioStrings.get(R.string.search_input_hint), color = NuvioTheme.colors.TextTertiary, fontSize = 22.sp)
         } else {
             Box(contentAlignment = Alignment.CenterStart) {
                 Text(

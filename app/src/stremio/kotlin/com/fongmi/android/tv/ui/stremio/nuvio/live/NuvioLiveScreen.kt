@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.stremio.nuvio.live
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.view.KeyEvent as AndroidKeyEvent
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
@@ -127,20 +130,20 @@ data class NuvioLiveUiState(
 
 /** 直播控制层主栏动作，与原版 view_control_live_action 一一对应。 */
 enum class LiveControlAction(val label: String) {
-    CONFIG("直播源"),
-    HOME("首页"),
-    PLAY_PAUSE("播放"),
-    LINE("线路"),
-    PLAYER("播放器"),
-    DECODER("解码"),
-    SPEED("倍速"),
-    SCALE("比例"),
-    TRACK_TEXT("字幕"),
-    TRACK_AUDIO("音轨"),
-    TRACK_VIDEO("画面"),
-    INVERT("反转"),
-    ACROSS("跨组"),
-    CHANGE("自动换线路")
+    CONFIG(NuvioStrings.get(R.string.live_source)),
+    HOME(NuvioStrings.get(R.string.ui_nav_home)),
+    PLAY_PAUSE(NuvioStrings.get(R.string.detail_play)),
+    LINE(NuvioStrings.get(R.string.live_line)),
+    PLAYER(NuvioStrings.get(R.string.player_player)),
+    DECODER(NuvioStrings.get(R.string.player_decoder)),
+    SPEED(NuvioStrings.get(R.string.player_speed)),
+    SCALE(NuvioStrings.get(R.string.player_aspect)),
+    TRACK_TEXT(NuvioStrings.get(R.string.player_subtitle)),
+    TRACK_AUDIO(NuvioStrings.get(R.string.player_audio_track)),
+    TRACK_VIDEO(NuvioStrings.get(R.string.live_picture)),
+    INVERT(NuvioStrings.get(R.string.live_flip)),
+    ACROSS(NuvioStrings.get(R.string.live_cross_group)),
+    CHANGE(NuvioStrings.get(R.string.live_auto_line))
 }
 
 @Composable
@@ -220,7 +223,7 @@ private fun LiveTopBar(state: NuvioLiveUiState) {
                 Spacer(Modifier.width(10.dp))
             }
             if (state.buffering) {
-                LiveStatusPill("缓冲中")
+                LiveStatusPill(NuvioStrings.get(R.string.live_buffering))
                 Spacer(Modifier.width(10.dp))
             }
             Text(
@@ -285,7 +288,7 @@ private fun LiveBottomInfo(state: NuvioLiveUiState, epgTitle: String) {
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .height(68.dp)
+                        .heightIn(min = 68.dp)
                         .clip(plateShape)
                         .background(Color.Black.copy(alpha = 0.45f))
                         .background(textPlateFill)
@@ -321,7 +324,7 @@ private fun LiveBottomInfo(state: NuvioLiveUiState, epgTitle: String) {
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            epgTitle.ifBlank { "暂无节目信息" },
+                            epgTitle.ifBlank { NuvioStrings.get(R.string.live_no_epg) },
                             color = Color.White.copy(alpha = 0.78f),
                             fontSize = 15.sp,
                             maxLines = 1,
@@ -330,7 +333,7 @@ private fun LiveBottomInfo(state: NuvioLiveUiState, epgTitle: String) {
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            "◀ ▶ 左右键切换线路",
+                            NuvioStrings.get(R.string.live_switch_line_hint),
                             color = Color.White.copy(alpha = 0.68f),
                             fontSize = 13.sp
                         )
@@ -803,20 +806,20 @@ private fun LiveControlBar(
 
     val actions = remember(state.playing, state.scaleLabel, state.invert, state.across, state.change, state.playerLabel, state.decoderLabel) {
         buildList {
-            add(LiveControlAction.PLAY_PAUSE to (if (state.playing) "暂停" else "播放"))
-            add(LiveControlAction.HOME to state.title.ifBlank { "首页" })
-            add(LiveControlAction.CONFIG to "直播源")
+            add(LiveControlAction.PLAY_PAUSE to (if (state.playing) NuvioStrings.get(R.string.common_pause) else NuvioStrings.get(R.string.common_play)))
+            add(LiveControlAction.HOME to state.title.ifBlank { NuvioStrings.get(R.string.ui_nav_home) })
+            add(LiveControlAction.CONFIG to NuvioStrings.get(R.string.live_source))
             if (state.channelLine.isNotBlank()) add(LiveControlAction.LINE to state.channelLine)
-            add(LiveControlAction.PLAYER to state.playerLabel.ifBlank { "播放器" })
+            add(LiveControlAction.PLAYER to state.playerLabel.ifBlank { NuvioStrings.get(R.string.player_player) })
             if (state.decoderLabel.isNotBlank()) add(LiveControlAction.DECODER to state.decoderLabel)
-            add(LiveControlAction.SPEED to "倍速")
-            add(LiveControlAction.SCALE to state.scaleLabel.ifBlank { "比例" })
-            add(LiveControlAction.TRACK_TEXT to "字幕")
-            add(LiveControlAction.TRACK_AUDIO to "音轨")
-            add(LiveControlAction.TRACK_VIDEO to "画面")
-            add(LiveControlAction.INVERT to (if (state.invert) "反转·开" else "反转"))
-            add(LiveControlAction.ACROSS to (if (state.across) "跨组·开" else "跨组"))
-            add(LiveControlAction.CHANGE to (if (state.change) "自动换线路·开" else "自动换线路"))
+            add(LiveControlAction.SPEED to NuvioStrings.get(R.string.player_speed))
+            add(LiveControlAction.SCALE to state.scaleLabel.ifBlank { NuvioStrings.get(R.string.player_aspect) })
+            add(LiveControlAction.TRACK_TEXT to NuvioStrings.get(R.string.player_subtitle))
+            add(LiveControlAction.TRACK_AUDIO to NuvioStrings.get(R.string.player_audio_track))
+            add(LiveControlAction.TRACK_VIDEO to NuvioStrings.get(R.string.live_picture))
+            add(LiveControlAction.INVERT to (if (state.invert) NuvioStrings.get(R.string.live_flip_on) else NuvioStrings.get(R.string.live_flip)))
+            add(LiveControlAction.ACROSS to (if (state.across) NuvioStrings.get(R.string.live_cross_group_on) else NuvioStrings.get(R.string.live_cross_group)))
+            add(LiveControlAction.CHANGE to (if (state.change) NuvioStrings.get(R.string.live_auto_line_on) else NuvioStrings.get(R.string.live_auto_line)))
         }
     }
 
@@ -954,7 +957,7 @@ private fun LiveStatusOverlay(state: NuvioLiveUiState, accent: Color, ring: com.
                     .border(1.dp, ring.brush(), RoundedCornerShape(20.dp))
                     .padding(horizontal = 40.dp, vertical = 28.dp)
             ) {
-                Text("播放失败", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                Text(NuvioStrings.get(R.string.live_play_failed), color = accent, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(10.dp))
                 Text(state.error, color = Color.White, fontSize = 15.sp, textAlign = TextAlign.Center)
             }

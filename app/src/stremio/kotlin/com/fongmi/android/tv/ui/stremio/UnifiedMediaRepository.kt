@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.stremio
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import android.content.Context
 import com.fongmi.android.tv.api.SiteApi
 import com.fongmi.android.tv.api.config.VodConfig
@@ -120,7 +122,7 @@ class UnifiedMediaRepository(
             // 未配置数据源时用专门的标记，让首页显示「去配置数据源」引导而非通用失败态。
             return@withContext UnifiedLoadResult(
                 feed = UnifiedFeed.EMPTY,
-                error = if (configError == NO_SOURCE) NO_SOURCE else "订阅源配置加载失败，请检查订阅地址或稍后重试"
+                error = if (configError == NO_SOURCE) NuvioStrings.get(R.string.home_no_source) else NuvioStrings.get(R.string.feed_config_failed)
             )
         }
 
@@ -129,13 +131,13 @@ class UnifiedMediaRepository(
         } catch (_: Exception) {
             return@withContext UnifiedLoadResult(
                 feed = UnifiedFeed.EMPTY,
-                error = "订阅源暂时不可用，请稍后重试"
+                error = NuvioStrings.get(R.string.feed_unavailable)
             )
         }
         if (home.code != 0) {
             return@withContext UnifiedLoadResult(
                 feed = UnifiedFeed.EMPTY,
-                error = "订阅源返回异常，请稍后重试"
+                error = NuvioStrings.get(R.string.feed_abnormal)
             )
         }
         val vods = home.list
@@ -155,7 +157,7 @@ class UnifiedMediaRepository(
         if (vods.isEmpty() && categories.isEmpty()) {
             return@withContext UnifiedLoadResult(
                 feed = UnifiedFeed.EMPTY,
-                error = "订阅源暂时没有推荐内容，请稍后重试"
+                error = NuvioStrings.get(R.string.feed_empty)
             )
         }
 
@@ -293,7 +295,12 @@ class UnifiedMediaRepository(
         }
 
         // enrich=false 时首屏零网络等待；需要时为 hero 补 TMDB 元数据（后台调用）。
-        val rows = grouped.map { (title, items) -> UnifiedRow(title = title, items = items) }
+        val rows = grouped.map { (title, items) ->
+            UnifiedRow(
+                title = if (title == HOME_ROW_TITLE) NuvioStrings.get(R.string.feed_hot) else title,
+                items = items
+            )
+        }
         val heroCandidates = if (enrich) mapped.take(8).map { enrich(it) } else mapped.take(8)
         return UnifiedFeed(
             heroCandidates = heroCandidates,
@@ -325,7 +332,7 @@ class UnifiedMediaRepository(
                 val options = if (rawOptions.firstOrNull()?.value.isNullOrEmpty()) {
                     rawOptions
                 } else {
-                    listOf(VodFilterOption("全部", "")) + rawOptions
+                    listOf(VodFilterOption(NuvioStrings.get(R.string.search_all), "")) + rawOptions
                 }
                 VodFilterGroup(
                     key = filter.key.orEmpty(),
@@ -423,7 +430,7 @@ class UnifiedMediaRepository(
                             }
                         })
                     } catch (e: Exception) {
-                        if (cont.isActive) cont.resume(e.message ?: "配置加载失败")
+                        if (cont.isActive) cont.resume(e.message ?: NuvioStrings.get(R.string.feed_config_load_failed))
                     }
                 }
             }

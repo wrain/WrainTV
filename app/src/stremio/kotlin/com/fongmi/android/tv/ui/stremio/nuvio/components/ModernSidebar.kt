@@ -1,5 +1,6 @@
 package com.fongmi.android.tv.ui.stremio.nuvio.components
 
+import com.fongmi.android.tv.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -232,7 +233,7 @@ fun ModernSidebar(
                             onClick = {
                                 if (!isExpanded) expand()
                                 else {
-                                    // 是否真的离开本页：点的是别的菜单项，且不是"连接"弹窗。
+                                    // 是否真的离开本页：点的是别的菜单项，且不是「连接」弹窗。
                                     val leaving = item.route != selectedRoute && item.route != "连接"
                                     if (leaving) {
                                         // 不能用 clearFocus：清除后焦点系统会把焦点补到本页内容卡片上，

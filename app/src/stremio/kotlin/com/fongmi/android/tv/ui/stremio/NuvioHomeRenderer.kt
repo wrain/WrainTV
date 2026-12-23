@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.stremio
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -439,7 +441,7 @@ internal fun NuvioHomeRenderer(
     // 每次回到首页 ON_RESUME 会 new 一个 feed，feedCacheKey 不变但这里用 homeRows 之外的
     // 独立刷新计数触发重建——playback 后返回首页要读到最新进度。
     // 用 remember（非 produceState）是因为 History.get() 是轻量同步查询；筛选未看完
-    // （position>0 且 <duration*0.95，与详情页"继续播放"同判据），最多 12 条按时间倒序。
+    // （position>0 且 <duration*0.95，与详情页「继续播放」同判据），最多 12 条按时间倒序。
     //
     // 展示信息（中文名/横版大图/logo/简介/评分）走 TMDB 异步补齐：先同步出卡片秒显订阅源
     // 信息，后台按片名补齐后写 historyEnriched 触发重组——只覆盖展示字段，播放键不动。

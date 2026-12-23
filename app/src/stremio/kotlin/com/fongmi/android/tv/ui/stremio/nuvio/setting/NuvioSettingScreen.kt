@@ -2,6 +2,7 @@
 
 package com.fongmi.android.tv.ui.stremio.nuvio.setting
 
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -69,7 +70,8 @@ data class NuvioSettingValues(
     val incognito: Boolean = false,
     val autoCheckUpdate: Boolean = true,
     val cache: String = "",
-    val liveLogoSummary: String = ""
+    val liveLogoSummary: String = "",
+    val languageLabel: String = ""
 )
 
 enum class NuvioSettingAction {
@@ -77,7 +79,7 @@ enum class NuvioSettingAction {
     LIVE, LIVE_HOME, LIVE_HISTORY,
     WALL, WALL_DEFAULT, WALL_REFRESH, TMDB, APPEARANCE, LIVE_LOGO,
     PLAYER, DANMAKU, MODULE, INCOGNITO, DOH, AUTO_CHECK_UPDATE,
-    BACKUP, RESTORE, CACHE, MENU_ORDER, ABOUT
+    BACKUP, RESTORE, CACHE, MENU_ORDER, LANGUAGE, ABOUT
 }
 
 @Composable
@@ -139,14 +141,14 @@ private fun NuvioSettingContent(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // ===== 数据源 =====
-            SettingGroupHeader("数据源")
+            SettingGroupHeader(NuvioStrings.get(R.string.set_data_sources))
             AddressRow(
                 label = stringResource(R.string.setting_vod),
                 url = values.vodUrl,
                 icons = listOf(
                     // 主页按钮按要求隐藏；历史保留。
                     // Triple(R.drawable.ic_setting_home, "主页", NuvioSettingAction.VOD_HOME),
-                    Triple(R.drawable.ic_setting_history, "历史", NuvioSettingAction.VOD_HISTORY)
+                    Triple(R.drawable.ic_setting_history, NuvioStrings.get(R.string.nav_history), NuvioSettingAction.VOD_HISTORY)
                 ),
                 addressAction = NuvioSettingAction.VOD,
                 focusRequester = contentFocus,
@@ -158,31 +160,35 @@ private fun NuvioSettingContent(
                 icons = listOf(
                     // 主页按钮按要求隐藏；历史保留。
                     // Triple(R.drawable.ic_setting_home, "主页", NuvioSettingAction.LIVE_HOME),
-                    Triple(R.drawable.ic_setting_history, "历史", NuvioSettingAction.LIVE_HISTORY)
+                    Triple(R.drawable.ic_setting_history, NuvioStrings.get(R.string.nav_history), NuvioSettingAction.LIVE_HISTORY)
                 ),
                 addressAction = NuvioSettingAction.LIVE,
                 onAction = onAction
             )
-
             // ===== 界面与展示 =====
-            SettingGroupHeader("界面与展示")
-            SettingTwoColumns(
-                first = { modifier -> SettingRow(modifier = modifier, label = "外观设置", arrow = true) { onAction(NuvioSettingAction.APPEARANCE) } },
-                second = { modifier -> SettingRow(modifier = modifier, label = "TMDB 设置", arrow = true) { onAction(NuvioSettingAction.TMDB) } }
-            )
-            SettingRow(label = "菜单排序", arrow = true) { onAction(NuvioSettingAction.MENU_ORDER) }
+            SettingGroupHeader(NuvioStrings.get(R.string.set_interface))
             SettingRow(
-                label = "直播台标设置",
+                label = NuvioStrings.get(R.string.common_language),
+                value = values.languageLabel,
+                arrow = true
+            ) { onAction(NuvioSettingAction.LANGUAGE) }
+            SettingTwoColumns(
+                first = { modifier -> SettingRow(modifier = modifier, label = NuvioStrings.get(R.string.set_appearance), arrow = true) { onAction(NuvioSettingAction.APPEARANCE) } },
+                second = { modifier -> SettingRow(modifier = modifier, label = NuvioStrings.get(R.string.set_tmdb), arrow = true) { onAction(NuvioSettingAction.TMDB) } }
+            )
+            SettingRow(label = NuvioStrings.get(R.string.set_menu_order), arrow = true) { onAction(NuvioSettingAction.MENU_ORDER) }
+            SettingRow(
+                label = NuvioStrings.get(R.string.set_live_logo),
                 value = values.liveLogoSummary,
                 arrow = true
             ) { onAction(NuvioSettingAction.LIVE_LOGO) }
             SettingSwitchRow(
-                label = "自动检查更新",
+                label = NuvioStrings.get(R.string.set_auto_update),
                 checked = values.autoCheckUpdate
             ) { onAction(NuvioSettingAction.AUTO_CHECK_UPDATE) }
 
             // ===== 播放体验 =====
-            SettingGroupHeader("播放体验")
+            SettingGroupHeader(NuvioStrings.get(R.string.set_playback))
             SettingTwoColumns(
                 first = { modifier -> SettingRow(modifier = modifier, label = stringResource(R.string.setting_player), arrow = true) { onAction(NuvioSettingAction.PLAYER) } },
                 second = { modifier -> SettingRow(modifier = modifier, label = stringResource(R.string.setting_danmaku), arrow = true) { onAction(NuvioSettingAction.DANMAKU) } }
@@ -190,7 +196,7 @@ private fun NuvioSettingContent(
             SettingRow(label = stringResource(R.string.setting_module), arrow = true) { onAction(NuvioSettingAction.MODULE) }
 
             // ===== 网络与隐私 =====
-            SettingGroupHeader("网络与隐私")
+            SettingGroupHeader(NuvioStrings.get(R.string.set_network))
             SettingTwoColumns(
                 first = { modifier -> SettingRow(modifier = modifier, label = stringResource(R.string.setting_doh), value = values.doh) { onAction(NuvioSettingAction.DOH) } },
                 second = { modifier ->
@@ -203,7 +209,7 @@ private fun NuvioSettingContent(
             )
 
             // ===== 数据管理 =====
-            SettingGroupHeader("数据管理")
+            SettingGroupHeader(NuvioStrings.get(R.string.set_data_management))
             SettingTwoColumns(
                 first = { modifier -> SettingRow(modifier = modifier, label = stringResource(R.string.setting_backup)) { onAction(NuvioSettingAction.BACKUP) } },
                 second = { modifier -> SettingRow(modifier = modifier, label = stringResource(R.string.setting_restore)) { onAction(NuvioSettingAction.RESTORE) } }
@@ -211,8 +217,8 @@ private fun NuvioSettingContent(
             SettingRow(label = stringResource(R.string.setting_cache), value = values.cache) { onAction(NuvioSettingAction.CACHE) }
 
             // ===== 关于 =====
-            SettingGroupHeader("关于")
-            SettingRow(label = "关于", arrow = true) { onAction(NuvioSettingAction.ABOUT) }
+            SettingGroupHeader(NuvioStrings.get(R.string.common_about))
+            SettingRow(label = NuvioStrings.get(R.string.common_about), arrow = true) { onAction(NuvioSettingAction.ABOUT) }
         }
 
         ModernSidebar(

@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.activity
 
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
+import com.fongmi.android.tv.ui.stremio.nuvio.core.util.withAppLocale
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -30,9 +32,11 @@ import com.fongmi.android.tv.ui.dialog.HistoryDialog
 import com.fongmi.android.tv.ui.dialog.LiveDialog
 import com.fongmi.android.tv.ui.dialog.RestoreDialog
 import com.fongmi.android.tv.ui.dialog.SiteDialog
+import com.fongmi.android.tv.ui.stremio.LocalePrefs
 import com.fongmi.android.tv.ui.stremio.UpdatePrefs
 import com.fongmi.android.tv.ui.stremio.nuvio.NuvioNav
 import com.fongmi.android.tv.ui.stremio.nuvio.live.LiveLogoPrefs
+import com.fongmi.android.tv.ui.stremio.nuvio.setting.NuvioLanguageDialog
 import com.fongmi.android.tv.ui.stremio.nuvio.setting.NuvioSettingAction
 import com.fongmi.android.tv.ui.stremio.nuvio.setting.NuvioSettingScreen
 import com.fongmi.android.tv.ui.stremio.nuvio.setting.NuvioSettingValues
@@ -60,6 +64,12 @@ class NuvioSettingActivity : FragmentActivity(), ConfigListener, SiteListener, L
 
     private var cacheSize by mutableStateOf("")
     private var refreshTick by mutableIntStateOf(0)
+    private var languageDialog by mutableStateOf(false)
+
+    override fun attachBaseContext(newBase: Context) {
+        LocalePrefs.init(newBase)
+        super.attachBaseContext(newBase.withAppLocale())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,7 +83,28 @@ class NuvioSettingActivity : FragmentActivity(), ConfigListener, SiteListener, L
                 onNavigate = { handleNavigate(it) },
                 onBack = { finish() }
             )
+            if (languageDialog) {
+                NuvioLanguageDialog(
+                    current = LocalePrefs.current(),
+                    onSelect = { language ->
+                        languageDialog = false
+                        if (language != LocalePrefs.current()) {
+                            LocalePrefs.setLanguage(language)
+                            restartToHome()
+                        }
+                    },
+                    onDismiss = { languageDialog = false }
+                )
+            }
         }
+    }
+
+    /** 语言切换后清栈重启到首页，保证整栈 Activity 都以新 locale 重建。 */
+    private fun restartToHome() {
+        startActivity(Intent(this, StremioHomeActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        })
+        finish()
     }
 
     override fun onStart() {
@@ -96,8 +127,9 @@ class NuvioSettingActivity : FragmentActivity(), ConfigListener, SiteListener, L
             autoCheckUpdate = UpdatePrefs.isAutoCheck(),
             cache = cacheSize,
             liveLogoSummary = LiveLogoPrefs.current().let { cfg ->
-                if (cfg.enabled) "已开启 · ${cfg.sources.size} 个源" else "已关闭"
-            }
+                if (cfg.enabled) NuvioStrings.get(R.string.common_enabled, cfg.sources.size) else NuvioStrings.get(R.string.common_off)
+            },
+            languageLabel = LocalePrefs.current().displayName
         )
     }
 
@@ -131,7 +163,7 @@ class NuvioSettingActivity : FragmentActivity(), ConfigListener, SiteListener, L
                 Setting.putWall(if (Setting.getWall() == 4) 1 else Setting.getWall() + 1)
                 Setting.putWallType(0)
                 ConfigEvent.wall()
-                Notify.show("壁纸模式已切换")
+                Notify.show(NuvioStrings.get(R.string.set_wallpaper_changed))
             }
             NuvioSettingAction.WALL_REFRESH -> {
                 Setting.putWall(0)
@@ -144,6 +176,7 @@ class NuvioSettingActivity : FragmentActivity(), ConfigListener, SiteListener, L
             NuvioSettingAction.PLAYER -> NuvioPlayerSettingActivity.start(this)
             NuvioSettingAction.DANMAKU -> NuvioDanmakuSettingActivity.start(this)
             NuvioSettingAction.MODULE -> NuvioModuleActivity.start(this)
+            NuvioSettingAction.LANGUAGE -> languageDialog = true
             NuvioSettingAction.INCOGNITO -> {
                 Setting.putIncognito(!Setting.isIncognito())
                 refreshTick++
@@ -187,7 +220,7 @@ class NuvioSettingActivity : FragmentActivity(), ConfigListener, SiteListener, L
         }
         val items = Config.getAll(type).toMutableList().apply { current?.let { remove(it) } }
         if (items.isEmpty()) {
-            Notify.show("暂无历史记录")
+            Notify.show(NuvioStrings.get(R.string.set_no_history))
             return
         }
         when (type) {

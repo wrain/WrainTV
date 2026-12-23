@@ -1,5 +1,8 @@
 package com.fongmi.android.tv.ui.activity
 
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
+import com.fongmi.android.tv.ui.stremio.nuvio.core.util.withAppLocale
+import com.fongmi.android.tv.ui.stremio.LocalePrefs
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -76,6 +79,11 @@ class NuvioTmdbSettingActivity : FragmentActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        LocalePrefs.init(newBase)
+        super.attachBaseContext(newBase.withAppLocale())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         TmdbPrefs.init(this)
@@ -87,15 +95,15 @@ class NuvioTmdbSettingActivity : FragmentActivity() {
             val t = tick
             val cfg = TmdbPrefs.current()
             val items = listOf(
-                SubSettingItem("apiKey", "API Key / Bearer Token", value = if (cfg.apiKey.isBlank()) "未配置" else "已配置"),
-                SubSettingItem("apiBase", "API 域名", value = cfg.apiBase),
-                SubSettingItem("imageBase", "图片域名", value = cfg.imageBase),
-                SubSettingItem("proxy", "图片代理", value = cfg.imageProxy.ifBlank { "直连" }),
-                SubSettingItem("test", "测试连接", value = testStatus, busy = testing)
+                SubSettingItem("apiKey", "API Key / Bearer Token", value = if (cfg.apiKey.isBlank()) NuvioStrings.get(R.string.tmdb_not_configured) else NuvioStrings.get(R.string.tmdb_configured)),
+                SubSettingItem("apiBase", NuvioStrings.get(R.string.tmdb_api_domain), value = cfg.apiBase),
+                SubSettingItem("imageBase", NuvioStrings.get(R.string.tmdb_image_domain), value = cfg.imageBase),
+                SubSettingItem("proxy", NuvioStrings.get(R.string.tmdb_image_proxy), value = cfg.imageProxy.ifBlank { NuvioStrings.get(R.string.tmdb_direct) }),
+                SubSettingItem("test", NuvioStrings.get(R.string.tmdb_test), value = testStatus, busy = testing)
             )
             NuvioTheme() {
                 NuvioSettingSubScreen(
-                    title = "TMDB 设置",
+                    title = NuvioStrings.get(R.string.set_tmdb),
                     items = items,
                     onItemClick = { key ->
                         when (key) {
@@ -109,7 +117,7 @@ class NuvioTmdbSettingActivity : FragmentActivity() {
                                     testStatus = ""
                                     scope.launch {
                                         val err = repository.testConnection(cfg.apiKey, cfg.apiBase, cfg.imageBase)
-                                        testStatus = if (err == null) "连接成功" else err
+                                        testStatus = if (err == null) NuvioStrings.get(R.string.tmdb_connected) else err
                                         testing = false
                                     }
                                 }
@@ -156,9 +164,9 @@ class NuvioTmdbSettingActivity : FragmentActivity() {
 
     private fun titleOf(type: Int) = when (type) {
         API_KEY -> "API Key / Bearer Token"
-        API_BASE -> "API 域名（默认 https://api.tmdb.org）"
-        IMAGE_BASE -> "图片域名（默认 https://image.tmdb.org/t/p）"
-        else -> "图片代理（可选，留空直连）"
+        API_BASE -> NuvioStrings.get(R.string.tmdb_api_hint)
+        IMAGE_BASE -> NuvioStrings.get(R.string.tmdb_image_hint)
+        else -> NuvioStrings.get(R.string.tmdb_proxy_hint)
     }
 
     @OptIn(ExperimentalTvMaterial3Api::class)
@@ -213,10 +221,10 @@ class NuvioTmdbSettingActivity : FragmentActivity() {
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onConfirm(text) })
                     )
-                    Text(text = "用遥控器输入，完成后选择确定", color = NuvioTheme.colors.TextSecondary, fontSize = 13.sp)
+                    Text(text = NuvioStrings.get(R.string.tmdb_input_hint), color = NuvioTheme.colors.TextSecondary, fontSize = 13.sp)
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DialogButton(label = "取消", onClick = onCancel)
-                        DialogButton(label = "确定", focusRequester = confirmFocus, onClick = { onConfirm(text) })
+                        DialogButton(label = NuvioStrings.get(R.string.common_cancel), onClick = onCancel)
+                        DialogButton(label = NuvioStrings.get(R.string.common_ok), focusRequester = confirmFocus, onClick = { onConfirm(text) })
                     }
                 }
             }

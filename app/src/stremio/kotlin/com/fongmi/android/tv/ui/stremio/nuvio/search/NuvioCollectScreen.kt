@@ -2,6 +2,8 @@
 
 package com.fongmi.android.tv.ui.stremio.nuvio.search
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -153,7 +155,7 @@ private fun NuvioCollectContent(
         }
         val siteByName = sites.associateBy { it.key }
         // 严格按 tabOrder（首次出结果顺序）生成；已入列的站点位置不再变动，只会在末尾追加。
-        tabs = listOf(LineTab("all", "全部")) + tabOrder.mapNotNull { key ->
+        tabs = listOf(LineTab("all", NuvioStrings.get(R.string.search_all))) + tabOrder.mapNotNull { key ->
             siteByName[key]?.let { LineTab(it.key, it.name) }
         }
     }
@@ -313,7 +315,7 @@ private fun NuvioCollectContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "“$keyword” 的搜索结果",
+                    text = NuvioStrings.get(R.string.search_results, keyword),
                     color = NuvioTheme.colors.TextSecondary,
                     fontSize = 18.sp
                 )
@@ -342,11 +344,11 @@ private fun NuvioCollectContent(
 
             if (loading && items.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("正在搜索…", color = NuvioTheme.colors.TextSecondary, fontSize = 16.sp)
+                    Text(NuvioStrings.get(R.string.searching), color = NuvioTheme.colors.TextSecondary, fontSize = 16.sp)
                 }
             } else if (items.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("没有找到相关内容", color = NuvioTheme.colors.TextSecondary, fontSize = 16.sp)
+                    Text(NuvioStrings.get(R.string.search_no_result), color = NuvioTheme.colors.TextSecondary, fontSize = 16.sp)
                 }
             } else {
                 LazyVerticalGrid(

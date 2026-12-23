@@ -2,6 +2,7 @@
 
 package com.fongmi.android.tv.ui.stremio.nuvio.vod
 
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -346,7 +347,7 @@ private fun VodCatalogContent(
             // 数据整体替换后拉回顶部，避免沿用上一分类的滚动位置（列表仍处于 attach 态，安全）。
             if (page.items.isNotEmpty()) runCatching { gridState.scrollToItem(0) }
         }.onFailure { throwable ->
-            listError = throwable.message?.takeIf { it.isNotBlank() } ?: "片单加载失败，请稍后重试"
+            listError = throwable.message?.takeIf { it.isNotBlank() } ?: NuvioStrings.get(R.string.vod_load_failed)
         }
         listLoading = false
     }
@@ -384,7 +385,7 @@ private fun VodCatalogContent(
             nextPage = page.nextPage
         }.onFailure {
             hasMore = false
-            listError = "加载下一页失败，请稍后重试"
+            listError = NuvioStrings.get(R.string.vod_next_page_failed)
         }
         listLoading = false
         return appended
@@ -740,7 +741,7 @@ private fun CategoryChip(
         if (hasFilters) {
             Icon(
                 painter = painterResource(if (filtersOpen) R.drawable.ic_vod_filter_off else R.drawable.ic_vod_filter_on),
-                contentDescription = "筛选",
+                contentDescription = NuvioStrings.get(R.string.vod_filter),
                 tint = textColor,
                 modifier = Modifier.size(16.dp)
             )
@@ -762,7 +763,7 @@ private fun FilterDropdown(
     onFocus: () -> Unit
 ) {
     val currentLabel = group.options.firstOrNull { it.value == currentValue }?.label
-        ?: group.options.firstOrNull()?.label ?: "全部"
+        ?: group.options.firstOrNull()?.label ?: NuvioStrings.get(R.string.search_all)
     Box {
         VodChip(
             label = group.name,
@@ -927,7 +928,7 @@ private fun ResetFiltersChip(
 ) {
     var focused by remember { mutableStateOf(false) }
     Text(
-        text = "重置筛选",
+        text = NuvioStrings.get(R.string.vod_reset_filter),
         color = if (focused) Color.White else NuvioTheme.colors.TextSecondary,
         style = MaterialTheme.typography.labelMedium,
         modifier = Modifier
@@ -1111,7 +1112,7 @@ private fun VodGridSkeleton() {
 @Composable
 private fun VodEmptyState() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("暂无内容，试试切换分类或重置筛选", color = NuvioTheme.colors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
+        Text(NuvioStrings.get(R.string.vod_no_content), color = NuvioTheme.colors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

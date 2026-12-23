@@ -1,5 +1,8 @@
 package com.fongmi.android.tv.ui.activity
 
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
+import com.fongmi.android.tv.ui.stremio.nuvio.core.util.withAppLocale
+import com.fongmi.android.tv.ui.stremio.LocalePrefs
 import android.content.Context
 import android.content.Intent
 import android.net.TrafficStats
@@ -53,6 +56,7 @@ import com.fongmi.android.tv.ui.dialog.PassDialog
 import com.fongmi.android.tv.ui.dialog.PlayerEngineDialog
 import com.fongmi.android.tv.ui.dialog.SpeedSettingDialog
 import com.fongmi.android.tv.ui.dialog.TrackDialog
+import com.fongmi.android.tv.ui.stremio.FontPrefs
 import com.fongmi.android.tv.ui.stremio.StremioImageLoader
 import com.fongmi.android.tv.ui.stremio.ThemePrefs
 import com.fongmi.android.tv.ui.stremio.nuvio.live.LiveChannelItem
@@ -88,6 +92,11 @@ import kotlin.math.abs
  */
 class NuvioLiveActivity : PlaybackActivity(), LivePlaybackHost, ConfigListener, PassListener,
     LiveListener, LiveInput.Listener, Clock.Callback {
+
+    override fun attachBaseContext(newBase: Context) {
+        LocalePrefs.init(newBase)
+        super.attachBaseContext(newBase.withAppLocale())
+    }
 
     companion object {
         private const val TAG = "NuvioLive"
@@ -892,7 +901,7 @@ class NuvioLiveActivity : PlaybackActivity(), LivePlaybackHost, ConfigListener, 
     override fun onSeeking(time: Long) {
         if (!player().canSeek()) return
         hideProgress()
-        val text = if (time > 0) "快进 +${formatTime(abs(time))}" else "快退 -${formatTime(abs(time))}"
+        val text = if (time > 0) NuvioStrings.get(R.string.live_fast_forward, formatTime(abs(time))) else NuvioStrings.get(R.string.live_rewind, formatTime(abs(time)))
         updateUi { it.copy(seekText = text) }
     }
 
@@ -1038,8 +1047,8 @@ class NuvioLiveActivity : PlaybackActivity(), LivePlaybackHost, ConfigListener, 
         val epgRows = epgItems.map { LiveEpgItem(it.title, it.time, it.isSelected) }
         val contentChanged = current.groups != groupNames ||
             current.channels != channelRows || current.epgItems != epgRows
-        // 列宽只在内容真正变化时重测，避免 EPG/选中态刷新时遍历全量频道
-        val (groupWidthDp, channelWidthDp, epgWidthDp) = if (contentChanged) {
+        // 列宽只在内容/字号变化时重测，避免 EPG/选中态刷新时遍历全量频道
+        val (groupWidthDp, channelWidthDp, epgWidthDp) = if (contentChanged || forceRevision) {
             measureDrawerWidths()
         } else {
             Triple(current.groupWidthDp, current.channelWidthDp, current.epgWidthDp)
@@ -1081,19 +1090,20 @@ class NuvioLiveActivity : PlaybackActivity(), LivePlaybackHost, ConfigListener, 
     /** 复刻原版 LiveActivity.setWidth：用轻量 Paint 测量一次，避免在 Compose 重组中全量测量造成卡顿。 */
     private fun measureDrawerWidths(): Triple<Float, Float, Float> {
         val density = resources.displayMetrics.density.coerceAtLeast(0.01f)
-        val screenPx = ResUtil.getScreenWidth()
-        val groupPx = groupItems.maxOfOrNull { ResUtil.getTextWidth(it.name, 16) } ?: 0
-        val groupW = minOf(groupPx + ResUtil.dp2px(52), screenPx / 4).coerceAtLeast(ResUtil.dp2px(140))
+        val screenPx = ResUtil.getScreenWidth().toFloat()
+        val fontScale = FontPrefs.currentScale()
+        val groupPx = groupItems.maxOfOrNull { ResUtil.getTextWidth(it.name, 16) * fontScale } ?: 0f
+        val groupW = minOf(groupPx + ResUtil.dp2px(52), screenPx / 4).coerceAtLeast(ResUtil.dp2px(140).toFloat())
         // 编号 38dp + 台标固定占位（跟随配置宽度）+ 间距 10dp 每行都计入；关闭台标时不占位
         val logoCfg = LiveLogoPrefs.current()
         val logoFixedPx = if (logoCfg.enabled) ResUtil.dp2px(48 + logoCfg.drawerLogoWidthDp) else 0
         val channelPx = channelItems.maxOfOrNull {
-            logoFixedPx + maxOf(ResUtil.getTextWidth(it.name, 16), ResUtil.getTextWidth(it.number, 14))
-        } ?: 0
+            logoFixedPx + maxOf(ResUtil.getTextWidth(it.name, 16), ResUtil.getTextWidth(it.number, 14)) * fontScale
+        } ?: 0f
         val channelW = minOf(channelPx + ResUtil.dp2px(48), screenPx / 2)
-            .coerceAtLeast(ResUtil.dp2px(if (logoCfg.enabled) 300 else 220))
-        val epgPx = epgItems.maxOfOrNull { ResUtil.getTextWidth(it.title, 16) } ?: 0
-        val epgW = minOf(epgPx + ResUtil.dp2px(52), screenPx / 2).coerceAtLeast(ResUtil.dp2px(260))
+            .coerceAtLeast(ResUtil.dp2px(if (logoCfg.enabled) 300 else 220).toFloat())
+        val epgPx = epgItems.maxOfOrNull { ResUtil.getTextWidth(it.title, 16) * fontScale } ?: 0f
+        val epgW = minOf(epgPx + ResUtil.dp2px(52), screenPx / 2).coerceAtLeast(ResUtil.dp2px(260).toFloat())
         return Triple(groupW / density, channelW / density, epgW / density)
     }
 

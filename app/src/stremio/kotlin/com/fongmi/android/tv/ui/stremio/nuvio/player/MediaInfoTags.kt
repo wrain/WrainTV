@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.stremio.nuvio.player
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.Player
@@ -141,10 +143,10 @@ object MediaInfoTags {
         val mode = runCatching { manager.getDecoderMode(C.TRACK_TYPE_VIDEO) }.getOrNull() ?: return null
         val name = mode.name.lowercase(Locale.ROOT)
         val label = when {
-            name.contains("hardware") -> "硬解"
-            name.contains("software") -> "软解"
-            name.contains("android") || name.contains("media") -> "硬解"
-            name.contains("ffmpeg") -> "软解"
+            name.contains("hardware") -> NuvioStrings.get(R.string.player_hw)
+            name.contains("software") -> NuvioStrings.get(R.string.player_sw)
+            name.contains("android") || name.contains("media") -> NuvioStrings.get(R.string.player_hw)
+            name.contains("ffmpeg") -> NuvioStrings.get(R.string.player_sw)
             else -> return null
         }
         return MediaInfoTag(label)

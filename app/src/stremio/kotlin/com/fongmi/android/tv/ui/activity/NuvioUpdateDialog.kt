@@ -2,6 +2,8 @@
 
 package com.fongmi.android.tv.ui.activity
 
+import com.fongmi.android.tv.R
+import com.fongmi.android.tv.ui.stremio.NuvioStrings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -98,13 +100,13 @@ private fun NuvioUpdateDialogContent(
     // 按钮文案与底座 UpdateDialog.setState 对齐：校验中禁用、暂停显示「继续」、就绪显示「安装」。
     val verifying = downloading && (progress < 0 || progress >= 100)
     val confirmLabel = when {
-        ready -> "安装"
-        paused -> "继续"
-        verifying -> "正在验证…"
+        ready -> NuvioStrings.get(R.string.ui_update_install)
+        paused -> NuvioStrings.get(R.string.update_continue)
+        verifying -> NuvioStrings.get(R.string.update_verifying)
         downloading -> "$progress%"
-        else -> "立即更新"
+        else -> NuvioStrings.get(R.string.update_now)
     }
-    val laterLabel = if (downloading) "后台下载" else "稍后"
+    val laterLabel = if (downloading) NuvioStrings.get(R.string.update_background) else NuvioStrings.get(R.string.update_later)
     val confirmEnabled = !verifying
     val onConfirmClick = if (downloading) onPause else onUpdate
 
@@ -184,8 +186,8 @@ private fun NuvioUpdateDialogContent(
                         .padding(start = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Text("发现新版本", color = NuvioTheme.colors.TextPrimary, fontSize = 20.sp)
-                    Text("WRAINTV · 版本更新", color = NuvioTheme.colors.TextSecondary, fontSize = 13.sp)
+                    Text(NuvioStrings.get(R.string.update_found), color = NuvioTheme.colors.TextPrimary, fontSize = 20.sp)
+                    Text(NuvioStrings.get(R.string.update_banner), color = NuvioTheme.colors.TextSecondary, fontSize = 13.sp)
                 }
                 Box(
                     modifier = Modifier
@@ -200,7 +202,7 @@ private fun NuvioUpdateDialogContent(
             // 更新日志：内容多时可用遥控器上下键滚动（限高 + verticalScroll + 根层手动滚动）。
             // 日志区不获焦——焦点只在两个按钮间循环，避免方向键落到日志区后漏给系统跑到首页。
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("更新内容", color = NuvioTheme.colors.TextSecondary, fontSize = 13.sp)
+                Text(NuvioStrings.get(R.string.update_notes), color = NuvioTheme.colors.TextSecondary, fontSize = 13.sp)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
