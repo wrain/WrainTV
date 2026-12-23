@@ -51,9 +51,9 @@
     <string name="app_font_size">字体大小</string>
     <string name="app_font">字体</string>
     <string name="app_font_note">仅影响英文与数字，中文沿用系统字体</string>
-    <string name="app_font_scale_100">标准 100%</string>
-    <string name="app_font_scale_115">大 115%</string>
-    <string name="app_font_scale_130">超大 130%</string>
+    <string name="app_font_scale_100">标准 100%%</string>
+    <string name="app_font_scale_115">大 115%%</string>
+    <string name="app_font_scale_130">超大 130%%</string>
     <string name="app_minutes">%1$d 分钟</string>
     <string name="app_seconds">%1$d 秒</string>
     <string name="app_hero_fullscreen">首页全屏海报</string>

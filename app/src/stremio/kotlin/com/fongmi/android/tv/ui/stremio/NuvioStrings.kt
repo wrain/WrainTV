@@ -21,7 +21,9 @@ object NuvioStrings {
         }
     }
 
-    fun get(id: Int, vararg args: Any): String = context().getString(id, *args)
+    /** 无参数时走单参 getString，避免文案中的字面 "%" 被 String.format 误当格式符。 */
+    fun get(id: Int, vararg args: Any): String =
+        if (args.isEmpty()) context().getString(id) else context().getString(id, *args)
 
     /** 语言切换时丢弃旧 locale 的 Context 缓存。 */
     fun clearCache() {
