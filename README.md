@@ -4,16 +4,19 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Android%20TV-3DDC84?logo=android&logoColor=white" alt="Android TV" />
+  <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0+" />
   <img src="https://img.shields.io/badge/Stack-Kotlin%20%C2%B7%20Compose-7F52FF?logo=kotlin&logoColor=white" alt="Stack" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-green" alt="License" />
+  <a href="https://github.com/wrain/WrainTV/releases"><img src="https://img.shields.io/github/v/release/wrain/WrainTV?label=Release&logo=github&color=7F52FF" alt="Latest Release" /></a>
 </p>
 
 ---
 
-**WrainTV** 是基于 [FongMi/TV](https://github.com/FongMi/TV) 二开的 Android TV 播放器，使用 Jetpack Compose 重制界面，采用 Nuvio 风格设计。它保留上游成熟的播放内核与爬虫运行时，将重心放在遥控器交互与大屏观影体验上。
+<p align="center">
+  <a href="#界面预览">界面预览</a> · <a href="#核心特性">核心特性</a> · <a href="#下载安装">下载安装</a> · <a href="#致谢">致谢</a>
+</p>
 
-- 上游项目：[FongMi/TV](https://github.com/FongMi/TV)
-- 界面设计参考：[NuvioTV](https://github.com/NuvioMedia/NuvioTV)
+**WrainTV** 是一款面向 Android TV 的影视仓 / TVBox 应用，采用 Nuvio 风格重制界面，保留成熟的播放内核与爬虫运行时，将重心放在遥控器交互与大屏观影体验上。
 
 ## 界面预览
 
@@ -51,14 +54,23 @@
 - 开机自启可关闭，避免后台常驻
 - 应用更新自动检查，发现新版本提示并支持一键安装
 
+## 下载安装
+
+前往 [Releases](https://github.com/wrain/WrainTV/releases) 下载最新版本，按设备架构选择对应安装包：
+
+| 安装包 | 适用架构 |
+| :--- | :--- |
+| `WrainTV-armeabi_v7a.apk` | 32 位（armeabi-v7a） |
+| `WrainTV-arm64_v8a.apk` | 64 位（arm64-v8a） |
+
+支持 Android 7.0（API 24）及以上版本的 Android TV 设备。
+
 ## 技术栈
 
 - **界面**：Kotlin、Jetpack Compose、TV Material 3
 - **播放**：Media3、mpv、ExoPlayer
 - **图片与数据**：Coil、TMDB、Gson
 - **构建**：Gradle、Android SDK
-
-底层沿用 FongMi/TV 的播放内核与爬虫运行时，stremio flavor 的界面代码独立放在 `app/src/stremio/`，上游同步时互不干扰。
 
 ## 致谢
 
