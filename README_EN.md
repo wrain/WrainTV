@@ -17,7 +17,7 @@
 ---
 
 <p align="center">
-  <a href="#screenshots">Screenshots</a> · <a href="#music-experience">Music Experience</a> · <a href="#features">Features</a> · <a href="#download">Download</a> · <a href="#credits">Credits</a>
+  <a href="#screenshots">Screenshots</a> · <a href="#features">Features</a> · <a href="#download">Download</a> · <a href="#credits">Credits</a>
 </p>
 
 **WrainTV** is a video and music player for Android TV, pairing TMDB-powered posters and metadata with a dedicated immersive listening experience.
