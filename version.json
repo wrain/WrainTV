@@ -1,16 +1,16 @@
 {
-  "version": "1.0.5",
-  "notes": "• 支持自定义界面背景壁纸\n• 优化各类订阅源的界面适配\n• 新增音乐模式，沉浸优雅听歌\n• 支持在线歌词自动匹配与滚动\n• 修复部分片源无法快进等问题",
+  "version": "1.0.6",
+  "notes": "• 修复播放视频时控制台不隐藏\n• 支持自定义界面背景壁纸\n• 优化各类订阅源的界面适配\n• 新增音乐模式，沉浸优雅听歌\n• 支持在线歌词自动匹配与滚动\n• 修复部分片源无法快进等问题",
   "assets": {
     "arm64_v8a": {
-      "size": 50479492,
-      "sha256": "dc28b3cac3d643cf91de8ebffe349b1a13c33b5a5ce7f00d90a2cfcf6a20fbdb",
-      "url": "https://github.com/wrain/WrainTV/releases/download/v1.0.5/WrainTV-arm64_v8a.apk"
+      "size": 50479528,
+      "sha256": "960dec0696d8bd0c022e4b33fa07869f0c7ca376ee08a875b8dd3112e6e76f08",
+      "url": "https://github.com/wrain/WrainTV/releases/download/v1.0.6/WrainTV-arm64_v8a.apk"
     },
     "armeabi_v7a": {
-      "size": 43880564,
-      "sha256": "53d6d4c1c6ffebd0e4da8fa4359984483239c006f731edf5903dd2f05e7c5e3b",
-      "url": "https://github.com/wrain/WrainTV/releases/download/v1.0.5/WrainTV-armeabi_v7a.apk"
+      "size": 43880600,
+      "sha256": "388622f5cc1873564d4326f18f31026ef768c594e0985d9cee382c30eb34a40b",
+      "url": "https://github.com/wrain/WrainTV/releases/download/v1.0.6/WrainTV-armeabi_v7a.apk"
     }
   }
 }
