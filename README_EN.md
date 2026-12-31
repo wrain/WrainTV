@@ -20,7 +20,7 @@
   <a href="#screenshots">Screenshots</a> · <a href="#music-experience">Music Experience</a> · <a href="#features">Features</a> · <a href="#download">Download</a> · <a href="#credits">Credits</a>
 </p>
 
-**WrainTV** is a video and music player built for Android TV. It reimagines the big-screen look and remote-control interaction in the Nuvio style, powered by a mature playback core and spider runtime. Beyond smooth on-demand and live TV playback, it offers a dedicated immersive music player, synced scrolling lyrics, and clean, pop-free audio.
+**WrainTV** is a video and music player for Android TV, pairing TMDB-powered posters and metadata with a dedicated immersive listening experience.
 
 ## Screenshots
 
