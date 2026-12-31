@@ -1,45 +1,60 @@
-<p align="center">
-  <img src="app/src/stremio/res/drawable-nodpi/app_logo_wordmark_wrain.png" alt="WrainTV" width="340" />
+<p align="center">  
+  <img src="app/src/stremio/res/drawable-nodpi/app_logo_wordmark_wrain.png" alt="WrainTV" width="340" />  
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Platform-Android%20TV-3DDC84?logo=android&logoColor=white" alt="Android TV" />
-  <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Stack-Kotlin%20%C2%B7%20Compose-7F52FF?logo=kotlin&logoColor=white" alt="Stack" />
-  <img src="https://img.shields.io/badge/License-GPL--3.0-green" alt="License" />
-  <a href="https://github.com/wrain/WrainTV/releases"><img src="https://img.shields.io/github/v/release/wrain/WrainTV?label=Release&logo=github&color=7F52FF" alt="Latest Release" /></a>
+<p align="center">  
+  <img src="https://img.shields.io/badge/Platform-Android%20TV-3DDC84?logo=android\&logoColor=white" alt="Android TV" />  
+  <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android\&logoColor=white" alt="Android 7.0+" />  
+  <img src="https://img.shields.io/badge/Stack-Kotlin%20%C2%B7%20Compose-7F52FF?logo=kotlin\&logoColor=white" alt="Stack" />  
+  <img src="https://img.shields.io/badge/License-GPL--3.0-green" alt="License" />  
+  [\<img src="https://img.shields.io/github/v/release/wrain/WrainTV?label=Release\&logo=github\&color=7F52FF" alt="Latest Release" />](https://github.com/wrain/WrainTV/releases)  
 </p>
 
 ---
 
-<p align="center">
-  <a href="#界面预览">界面预览</a> · <a href="#核心特性">核心特性</a> · <a href="#下载安装">下载安装</a> · <a href="#致谢">致谢</a>
+<p align="center">  
+  [界面预览](#界面预览) · [音乐播放体验](#音乐播放体验) · [核心特性](#核心特性) · [下载安装](#下载安装) · [致谢](#致谢)  
 </p>
 
-**WrainTV** 是一款面向 Android TV 的影视仓 / TVBox 应用。以 Nuvio 风格重塑大屏视觉与遥控器交互，依托成熟的播放内核与爬虫运行时，带来更流畅、更顺手的点播与直播体验。
+**WrainTV** 是一款面向 Android TV 的影视与音乐播放应用。以 Nuvio 风格重塑大屏视觉与遥控器交互，依托成熟的播放内核与爬虫运行时，在流畅点播与直播之外，为音乐聆听打造了独立的沉浸播放页、在线滚动歌词与纯净无爆音的音频体验。
 
 ## 界面预览
 
-| | |
-| :---: | :---: |
-| <img src="docs/screenshots/cinematic.png" alt="画报模式" width="100%" /> | <img src="docs/screenshots/home_hero.png" alt="首页全屏海报" width="100%" /> |
-| <img src="docs/screenshots/home.png" alt="首页" width="100%" /> | <img src="docs/screenshots/detail.png" alt="详情与选集" width="100%" /> |
+### 音乐播放体验
+
+|                                                               |                                                                   |
+| :-----------------------------------------------------------: | :---------------------------------------------------------------: |
+|                       **音乐播放 · 在线滚动歌词**                       |                              **播放列表**                             |
+| <img src="docs/screenshots/music_player.png" alt="音乐播放与滚动歌词"> |    <img src="docs/screenshots/music_playlist.png" alt="音乐播放列表">   |
+|                             直播界面优化                            |                            **音乐站点适配优化**                           |
+|     <img src="docs/screenshots/music_mv.png" alt="MV 播放态">    |       <img src="docs/screenshots/music_home.png" alt="音乐频道">      |
+|                          **音乐站点适配优化**                         |                          **音乐卡片 · 继续观看**                          |
+|    <img src="docs/screenshots/music_charts.png" alt="音乐榜单">   | <img src="docs/screenshots/continue_watching.png" alt="继续观看音乐卡片"> |
+
+### 首页与外观
+
+|                                                |                                                       |                                                        |
+| :--------------------------------------------: | :---------------------------------------------------: | :----------------------------------------------------: |
+|                     **首页**                     |                   **画报模式 · 闲置自动进入**                   |                    **外观设置 · 壁纸与主题**                    |
+| <img src="docs/screenshots/home.png" alt="首页"> | <img src="docs/screenshots/cinematic.png" alt="画报模式"> | <img src="docs/screenshots/appearance.png" alt="外观设置"> |
+
+## 音乐播放体验
+
+为遥控器大屏从零打磨的音乐聆听链路，从识别、匹配到播放控制全程独立设计：
+
+- **自动进入音乐模式**：识别音频直链与音乐条目后自动切换音乐播放页，圆形专辑封面搭配实时律动频谱环，播放键带呼吸光晕反馈
+- **在线歌词自动匹配**：优先读取音频文件内嵌元信息（歌名、歌手、专辑、封面）发起查询，按「网易云音乐 → LRCLIB → lyrics.ovh」多平台兜底，仅匹配 5 分钟以内音频，标注实际歌词来源
+- **大屏滚动歌词**：当前行主题色高亮居中，整行裁切、多行自适应、无底色不遮画面；繁体歌词自动转简，前奏即高亮首行，支持左右键手动浏览、OK 键恢复跟随
 
 ## 核心特性
 
 ### 界面与交互
 
+- **自定义背景壁纸**：支持设置界面背景壁纸，搭配 9 种主题色、字体大小与字体选择，即时生效
 - **画报式首页**：全屏海报轮播与闲置自动进入的画报模式，休眠时长可配置
 - **遥控器优先**：方向键导航、焦点记忆、边界循环与返回层级统一处理
-- **侧栏导航**：首页、点播、直播、搜索、收藏、连接、设置可排序与显隐，历史默认隐藏
-- **外观设置**：首页全屏海报、紧凑海报、焦点缩放等选项即时生效
-
-### 点播与播放
-
-- **跨站并行搜索**：多站点同时检索，结果增量加载，按站点切换线路
-- **元数据补齐**：自动从 TMDB 获取海报、评分、演职员与简介
-- **播放控制**：倍速、选集、换源、字幕、弹幕、画中画、后台音频、片头片尾与下一集预载
-- **线路择优**：无历史记录时，依据最近观看记录筛选可搜索、可换源的站点
+- **侧栏导航**：首页、点播、直播、搜索、收藏、连接、设置可排序与显隐
+- **统一卡片信息**：继续观看、收藏与历史卡片统一显示音乐图标、站源角标、备注与播放进度
 
 ### 直播与扩展
 
@@ -58,17 +73,17 @@
 
 前往 [Releases](https://github.com/wrain/WrainTV/releases) 下载最新版本，按设备架构选择对应安装包：
 
-| 安装包 | 适用架构 |
-| :--- | :--- |
+| 安装包                       | 适用架构              |
+| :------------------------ | :---------------- |
 | `WrainTV-armeabi_v7a.apk` | 32 位（armeabi-v7a） |
-| `WrainTV-arm64_v8a.apk` | 64 位（arm64-v8a） |
+| `WrainTV-arm64_v8a.apk`   | 64 位（arm64-v8a）   |
 
 支持 Android 7.0（API 24）及以上版本的 Android TV 设备。
 
 ## 技术栈
 
 - **界面**：Kotlin、Jetpack Compose、TV Material 3
-- **播放**：Media3、mpv、ExoPlayer
+- **播放**：Media3、mpv、ExoPlayer、自定义 PCM 音频处理链
 - **图片与数据**：Coil、TMDB、Gson
 - **构建**：Gradle、Android SDK
 
@@ -80,6 +95,8 @@
 - [NuvioTV](https://github.com/NuvioMedia/NuvioTV) — 界面设计与交互范式
 - [CatVodSpider](https://github.com/FongMi/CatVodSpider) — 爬虫开发示例
 - [Media3](https://developer.android.com/media/media3) 与 [mpv](https://mpv.io/) — 播放引擎
+- [LRCLIB](https://lrclib.net/) — 开放歌词库
+- [TMDB](https://www.themoviedb.org/) — 影片元数据与海报图片（This product uses the TMDB API but is not endorsed or certified by TMDB.）
 
 ## 许可证
 
