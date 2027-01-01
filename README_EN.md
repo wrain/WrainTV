@@ -26,10 +26,14 @@
 
 ### Home & Appearance
 
-|                                                |                                                       |                                                        |
-| :--------------------------------------------: | :---------------------------------------------------: | :----------------------------------------------------: |
-|                     **Home**                     |                   **Cinematic Mode · Auto on Idle**                   |                    **Appearance · Wallpaper & Theme**                    |
-| <img src="docs/screenshots/home.png" alt="Home"> | <img src="docs/screenshots/cinematic.png" alt="Cinematic mode"> | <img src="docs/screenshots/appearance.png" alt="Appearance settings"> |
+<p align="center">
+  <b>Home</b><br>
+  <img src="docs/screenshots/home.png" alt="Home">
+</p>
+
+| **Cinematic Mode · Auto on Idle** | **Appearance · Wallpaper & Theme** |
+| :-------------------------------: | :--------------------------------: |
+| <img src="docs/screenshots/cinematic.png" alt="Cinematic mode"> | <img src="docs/screenshots/appearance.png" alt="Appearance settings"> |
 
 ### Music Experience
 

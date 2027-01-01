@@ -26,10 +26,14 @@
 
 ### 首頁與外觀
 
-|                                                |                                                       |                                                        |
-| :--------------------------------------------: | :---------------------------------------------------: | :----------------------------------------------------: |
-|                     **首頁**                     |                   **畫報模式 · 閒置自動進入**                   |                    **外觀設定 · 桌布與主題**                    |
-| <img src="docs/screenshots/home.png" alt="首頁"> | <img src="docs/screenshots/cinematic.png" alt="畫報模式"> | <img src="docs/screenshots/appearance.png" alt="外觀設定"> |
+<p align="center">
+  <b>首頁</b><br>
+  <img src="docs/screenshots/home.png" alt="首頁">
+</p>
+
+|                   **畫報模式 · 閒置自動進入**                   |                   **外觀設定 · 桌布與主題**                   |
+| :-------------------------------------------------------: | :-----------------------------------------------------: |
+| <img src="docs/screenshots/cinematic.png" alt="畫報模式"> | <img src="docs/screenshots/appearance.png" alt="外觀設定"> |
 
 ### 音樂播放體驗
 

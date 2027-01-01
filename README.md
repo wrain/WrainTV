@@ -26,10 +26,14 @@
 
 ### 首页与外观
 
-|                                                |                                                       |                                                        |
-| :--------------------------------------------: | :---------------------------------------------------: | :----------------------------------------------------: |
-|                     **首页**                     |                   **画报模式 · 闲置自动进入**                   |                    **外观设置 · 壁纸与主题**                    |
-| <img src="docs/screenshots/home.png" alt="首页"> | <img src="docs/screenshots/cinematic.png" alt="画报模式"> | <img src="docs/screenshots/appearance.png" alt="外观设置"> |
+<p align="center">
+  <b>首页</b><br>
+  <img src="docs/screenshots/home.png" alt="首页">
+</p>
+
+|                   **画报模式 · 闲置自动进入**                   |                    **外观设置 · 壁纸与主题**                    |
+| :--------------------------------------------------------: | :-------------------------------------------------------: |
+| <img src="docs/screenshots/cinematic.png" alt="画报模式"> | <img src="docs/screenshots/appearance.png" alt="外观设置"> |
 
 ### 音乐播放体验
 
